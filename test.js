@@ -2,7 +2,7 @@ const assert=require('node:assert/strict'),fs=require('fs'),vm=require('vm')
 const db=require('./history.json')
 const ctx={location:{host:'example.org'},window:{snapshot:db},Option:function(){},console}
 let html=fs.readFileSync('index.html','utf8')
-for(let [,id] of html.matchAll(/ id=(\w+)/g))ctx[id]={value:'',selectedIndex:0,add(){},showModal(){}}
+for(let [,id] of html.matchAll(/ id=(\w+)/g))ctx[id]={value:'',selectedIndex:0,add(){},showModal(){},setAttribute(k,v){this[k]=v}}
 vm.createContext(ctx)
 vm.runInContext(html.split('<script>')[1].split('</script>')[0],ctx)
 setImmediate(()=>{
@@ -53,6 +53,41 @@ setImmediate(()=>{
  assert(Number.isNaN(ctx.calc(r,noMarket,[],{},singlesLow).b))
  assert.equal(ctx.calc(r,noMarket,[],{},singlesLow).bl,600)
  ctx.singleBasis.value='market'
+
+ // Price sorting is independent of sealed/singles comparison bases and missing spreads.
+ vm.runInContext(`rows = [
+   {id:1,title:'Alpha',b:500,bl:100,issues:[],cards:[]},
+   {id:2,title:'Beta',b:100,bl:900,issues:[],cards:[]},
+   {id:3,title:'Missing market',b:NaN,bl:500,issues:[],cards:[]},
+   {id:4,title:'Missing low',b:1000,bl:NaN,issues:[],cards:[]},
+   {id:5,title:'Zero',b:0,bl:0,issues:[],cards:[]}
+ ]`,ctx)
+ const order=()=>Array.from(ctx.list.innerHTML.matchAll(/data-id="(\d+)"/g),m=>Number(m[1]))
+ for(const [value,expected] of [
+   ['market-desc',[4,1,2,5,3]],['market-asc',[5,2,1,4,3]],
+   ['low-desc',[2,3,1,5,4]],['low-asc',[5,1,3,2,4]]
+ ]){
+   ctx.sort.value=value
+   ctx.basis.value='market';ctx.singleBasis.value='low';ctx.draw()
+   assert.deepEqual(order(),expected)
+   ctx.basis.value='low';ctx.singleBasis.value='market';ctx.draw()
+   assert.deepEqual(order(),expected)
+ }
+ ctx.marketPriceSort.onclick()
+ assert.equal(ctx.sort.value,'market-desc')
+ assert.equal(ctx.marketPriceHead['aria-sort'],'descending')
+ assert.deepEqual(order(),[4,1,2,5,3])
+ ctx.marketPriceSort.onclick()
+ assert.equal(ctx.sort.value,'market-asc')
+ assert.deepEqual(order(),[5,2,1,4,3])
+ ctx.lowPriceSort.onclick()
+ assert.equal(ctx.sort.value,'low-desc')
+ assert.equal(ctx.lowPriceHead['aria-sort'],'descending')
+ assert.equal(ctx.marketPriceHead['aria-sort'],'none')
+ assert.deepEqual(order(),[2,3,1,5,4])
+ ctx.lowPriceSort.onclick()
+ assert.deepEqual(order(),[5,1,3,2,4])
+ ctx.sort.value='spread'
 
  vm.runInContext('rows = []',ctx)
  ctx.basis.value='market';ctx.filter.selectedIndex=1

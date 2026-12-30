@@ -2,6 +2,8 @@
 <style>
 *{box-sizing:border-box}body{margin:0;background:#10141b;color:#eef2fa;font:15px/1.55 system-ui;font-variant-numeric:tabular-nums}main{max-width:1600px;margin:auto;padding:40px clamp(16px,2.5vw,40px)}header,nav,section{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header{justify-content:space-between}h1{font-size:34px;margin:0;letter-spacing:-1px}small,p{color:#abb7cb}b,a,.up{color:#73e4bd}a{text-decoration:none}a:hover{text-decoration:underline}.down{color:#ffa694}input,select,button,article,details{color:inherit;background:#19202d;border:1px solid #303a4c;border-radius:10px;padding:12px;font:inherit}button{background:#83eac7;color:#112620;font-weight:700;cursor:pointer}article{flex:1;min-width:150px;padding:18px}strong{font-size:28px;display:block}nav,section{margin:24px 0}input{flex:1}table{width:100%;border-collapse:collapse;text-align:right;white-space:nowrap}td,th{padding:13px 10px;border-bottom:1px solid #293243}th{color:#a1b1ca;font-size:13px;white-space:normal}td small{white-space:normal;overflow-wrap:anywhere}td:first-child,th:first-child{text-align:left;white-space:normal;min-width:170px;overflow-wrap:anywhere}tr[data-id],summary{cursor:pointer}tr[data-id]:hover{background:#202838}dialog{width:min(1600px,95%);max-width:95%;background:#151c27;color:inherit;border:1px solid #47536b;border-radius:16px;padding:24px}dialog::backdrop{background:#060914cc}details{margin-top:18px}dialog button{float:right}h2{font-size:21px;margin-right:55px}#scroll,dialog{overflow:auto}dialog td:first-child,dialog th:first-child{min-width:110px}#note{font-size:13px}
 
+.priceSort{display:inline-block;background:none;border:0;border-radius:4px;padding:0;color:inherit;font:inherit;font-weight:inherit;cursor:pointer;text-align:right}.priceSort:hover,.priceSort:focus-visible,.priceSort[aria-pressed="true"]{color:#73e4bd}.priceSort:focus-visible{outline:2px solid #73e4bd;outline-offset:3px}
+
 /* Sticky table headings follow the page scroll, not an inner scroll container. */
 @media(min-width:1021px){
 #scroll{overflow:visible}
@@ -21,10 +23,10 @@ main{padding:20px 12px}h1{font-size:28px}header{gap:8px}nav,section{margin:16px 
 </style>
 <main><header><div><b>VAULT &nbsp; / &nbsp; MTG</b><h1>Secret Lair</h1></div><button id=sync>↻ Refresh prices</button></header>
 <p id=note></p><section id=stats></section>
-<nav><input id=q placeholder="Search drops or cards"><select id=basis aria-label="Spread comparison basis"><option value="low">Sort/filter by sealed TCG Low</option><option value="market">Sort/filter by sealed Market</option></select><select id=singleBasis aria-label="Singles valuation basis"><option value="market">Value singles by Market</option><option value="low">Value singles by TCG Low</option></select><select id=filter><option>All editions</option><option>Singles ahead</option><option>Sealed ahead</option><option>No comparison</option></select><select id=finish><option>All finishes</option></select><select id=sort><option>Largest spread</option><option>Newest</option><option>Name</option><option>Highest %</option></select></nav>
-<small id=count></small><div id=scroll><table><thead><tr><th>Drop / edition</th><th>Sealed Market</th><th>Sealed TCG Low</th><th>Singles Market / EV</th><th>Singles TCG Low / EV</th><th id=marketSpreadHead>Market spread</th><th id=marketReturnHead>Market return</th><th id=lowSpreadHead>Low spread</th><th id=lowReturnHead>Low return</th></tr></thead><tbody id=list></tbody></table></div>
+<nav><input id=q placeholder="Search drops or cards"><select id=basis aria-label="Spread comparison basis"><option value="low">Sort/filter by sealed TCG Low</option><option value="market">Sort/filter by sealed Market</option></select><select id=singleBasis aria-label="Singles valuation basis"><option value="market">Value singles by Market</option><option value="low">Value singles by TCG Low</option></select><select id=filter><option>All editions</option><option>Singles ahead</option><option>Sealed ahead</option><option>No comparison</option></select><select id=finish><option>All finishes</option></select><select id=sort aria-label="Sort editions"><option value="spread">Largest spread</option><option value="newest">Newest</option><option value="name">Name</option><option value="return">Highest %</option><option value="market-desc">Singles Market: high to low</option><option value="market-asc">Singles Market: low to high</option><option value="low-desc">Singles TCG Low: high to low</option><option value="low-asc">Singles TCG Low: low to high</option></select></nav>
+<small id=count></small><div id=scroll><table><thead><tr><th>Drop / edition</th><th>Sealed Market</th><th>Sealed TCG Low</th><th id=marketPriceHead scope="col"><button type="button" class="priceSort" id=marketPriceSort>Singles Market / EV ↕</button></th><th id=lowPriceHead scope="col"><button type="button" class="priceSort" id=lowPriceSort>Singles TCG Low / EV ↕</button></th><th id=marketSpreadHead>Market spread</th><th id=marketReturnHead>Market return</th><th id=lowSpreadHead>Low spread</th><th id=lowReturnHead>Low return</th></tr></thead><tbody id=list></tbody></table></div>
 <details><summary id=review></summary><div id=queue></div></details>
-<p>USD · Market and TCG Low via TCGCSV, with direct TCGplayer prices when available. Market is based on sales; Low is the reported lowest listing price, not a guaranteed executable or delivered price. Singles Market and Singles TCG Low separately sum the corresponding price for each included printing (or weight it by published pack odds for randomized EV). The singles valuation selector controls both spreads and returns; the sealed selector controls sorting, filters and the missing-comparison count. Returns divide by the corresponding sealed price. Missing prices stay blank. Dated Low + shipping offers are shown separately and excluded from both spreads. Older snapshots without TCG Low data show no Low comparison. Gross spreads exclude bonuses, fees, shipping and tax. Verify listings and printings before buying. Select a row for contents and daily history.</p></main>
+<p>USD · Market and TCG Low via TCGCSV, with direct TCGplayer prices when available. Market is based on sales; Low is the reported lowest listing price, not a guaranteed executable or delivered price. Singles Market and Singles TCG Low separately sum the corresponding price for each included printing (or weight it by published pack odds for randomized EV). Sort by either singles price with the Sort editions dropdown or by clicking its desktop column heading; select again to reverse the direction. The singles valuation selector controls both spreads and returns; the sealed selector controls sorting, filters and the missing-comparison count. Returns divide by the corresponding sealed price. Missing prices stay blank. Dated Low + shipping offers are shown separately and excluded from both spreads. Older snapshots without TCG Low data show no Low comparison. Gross spreads exclude bonuses, fees, shipping and tax. Verify listings and printings before buying. Select a row for contents and daily history.</p></main>
 <dialog id=modal><button onclick="modal.close()">×</button><div id=detail></div></dialog>
 <script>
 let db,rows
@@ -51,12 +53,32 @@ const comparison=(r,valuation=singleBasis.value)=>valuation==='low'?{g:r.gl,p:r.
 const valuationLabel=()=>singleBasis.value==='low'?'Singles Low':'Singles Market'
 const comparisonLabels=()=>['Market spread','Market return','Low spread','Low return'].map(x=>x+' · '+valuationLabel())
 function cells(r){const c=comparison(r),labels=comparisonLabels(),ev=r.kind==='ev'?'<br><small>Expected value</small>':'';const cell=(n,fmt,i)=>'<td class="'+tone(n)+'" data-label="'+labels[i]+'">'+fmt(n)+'</td>';return '<td>'+cash(r.a)+(r.direct?'<br><small>Direct market</small>':'')+'</td><td>'+cash(r.l)+(r.directLow?'<br><small>Direct low</small>':'')+(r.shipped?'<br><small>Offer '+cash(r.shipped.cents)+' shipped · '+esc(r.shipped.date)+'</small>':'')+'</td><td>'+cash(r.b)+ev+'</td><td>'+cash(r.bl)+ev+'</td>'+cell(c.g,cash,0)+cell(c.p,pct,1)+cell(c.lg,cash,2)+cell(c.lp,pct,3)}
+const priceSorts={'market-desc':['b',-1],'market-asc':['b',1],'low-desc':['bl',-1],'low-asc':['bl',1]}
+function comparePrice(a,b,key,direction){
+ const av=a[key],bv=b[key],af=Number.isFinite(av),bf=Number.isFinite(bv)
+ // Missing prices remain last in either direction, independent of spread completeness.
+ return Number(bf)-Number(af)||(af&&bf?direction*(av-bv):0)||a.title.localeCompare(b.title)||a.id-b.id
+}
+function updatePriceSort(){
+ for(const [key,head,button,label] of [['market',marketPriceHead,marketPriceSort,'Singles Market / EV'],['low',lowPriceHead,lowPriceSort,'Singles TCG Low / EV']]){
+  const active=sort.value===key+'-asc'||sort.value===key+'-desc',asc=sort.value===key+'-asc'
+  head.setAttribute('aria-sort',active?(asc?'ascending':'descending'):'none')
+  button.setAttribute('aria-pressed',String(active))
+  button.setAttribute('aria-label','Sort '+label+(active&&!asc?' low to high':' high to low'))
+  button.textContent=label+' '+(active?(asc?'↑':'↓'):'↕')
+ }
+}
+function togglePriceSort(key){sort.value=sort.value===key+'-desc'?key+'-asc':key+'-desc';draw()}
+marketPriceSort.onclick=()=>togglePriceSort('market')
+lowPriceSort.onclick=()=>togglePriceSort('low')
 function draw(){
-let term=q.value.toLowerCase(),i=filter.selectedIndex,j=sort.selectedIndex
+let term=q.value.toLowerCase(),i=filter.selectedIndex,j=sort.value
+updatePriceSort()
 const market=basis.value==='market',spread=r=>market?comparison(r).g:comparison(r).lg,ret=r=>market?comparison(r).p:comparison(r).lp
  ;[marketSpreadHead,marketReturnHead,lowSpreadHead,lowReturnHead].forEach((h,i)=>h.textContent=comparisonLabels()[i])
 let show=rows.filter(r=>(!finish.selectedIndex||r.finish===finish.value)&&[true,spread(r)>0,spread(r)<0,!Number.isFinite(spread(r))][i]&&[r.title,...r.cards.map(c=>c.name)].some(n=>n.toLowerCase().includes(term)))
-show.sort((a,b)=>j===1?String(b.date).localeCompare(String(a.date)):j===2?a.title.localeCompare(b.title):Number(Number.isFinite(spread(b)))-Number(Number.isFinite(spread(a)))||(j===3?ret(b)-ret(a):spread(b)-spread(a)))
+const priceOrder=priceSorts[j]
+show.sort((a,b)=>priceOrder?comparePrice(a,b,...priceOrder):j==='newest'?String(b.date).localeCompare(String(a.date)):j==='name'?a.title.localeCompare(b.title):Number(Number.isFinite(spread(b)))-Number(Number.isFinite(spread(a)))||(j==='return'?ret(b)-ret(a):spread(b)-spread(a)))
 count.textContent=show.length+' editions · comparing '+(market?'Market':'TCG Low')+' sealed · '+valuationLabel()
 stats.innerHTML=['Matched editions',valuationLabel()+' ahead of sealed Market',valuationLabel()+' ahead of sealed Low', 'No comparison for selected basis'].map((t,i)=>'<article><small>'+t+'</small><strong>'+[rows.length,rows.filter(r=>comparison(r).g>0).length,rows.filter(r=>comparison(r).lg>0).length,rows.filter(r=>!Number.isFinite(spread(r))).length][i]+'</strong></article>').join('')
 list.innerHTML=show.map(r=>'<tr data-id="'+r.id+'"><td>'+esc(r.title)+'<br><small>'+esc(r.reason||r.date||'')+'</small></td>'+cells(r)+'</tr>').join('')
