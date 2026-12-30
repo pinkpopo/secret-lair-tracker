@@ -1,0 +1,124 @@
+const fs=require('fs')
+function extract(s){return [...s.matchAll(/self\.__next_f\.push\(\[1,("(?:[^"\\]|\\.)*")\]\)/g)].map(m=>JSON.parse(m[1])).join('')}
+function parse(s){
+ for(let line of s.split('\n'))if(line.includes('"lair":{"id"')){
+ let start=line.indexOf('"lair":')+7,depth=0,str=false
+ for(let i=start;i<line.length;i++){
+ let ch=line[i]
+ if(str&&ch==='\\'){i++;continue}
+ if(ch==='"')str=!str
+ if(!str&&ch==='{')depth++
+ if(!str&&ch==='}'&&!--depth){
+ let {slug,name,cards,bonusCards=[],releasedAt}=JSON.parse(line.slice(start,i+1))
+ let slim=c=>({name:c.name,id:c.tcgplayerId,kind:c.bonusType})
+ return {slug,name,date:releasedAt,cards:cards.map(slim),bonus:bonusCards.map(slim)}
+ }
+ }
+ }
+ throw Error('Missing contents')
+}
+const read=(file,def)=>fs.existsSync(file)?JSON.parse(fs.readFileSync(file)):def
+const save=(file,x)=>{fs.writeFileSync(file+'.tmp',JSON.stringify(x));fs.renameSync(file+'.tmp',file)}
+const norm=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/secret lair x |secret lair drop: |[™®]/g,'').replace(/&/g,'and').replace(/[^a-z0-9]/g,'')
+const number=p=>p?.extendedData.find(x=>x.name==='Number')?.value
+function build(drops,products,prices){
+ const byId=new Map(products.map(p=>[p.productId,p])),groups={},values={}
+ for(let p of products)if(number(p)) (groups[number(p)]??=[]).push(p)
+ for(let p of prices)if(Number.isFinite(p.marketPrice))values[p.productId+(p.subTypeName==='Normal'?'N':'F')]=Math.round(p.marketPrice*100)
+ let rows=[],pending=[],used=new Set()
+ for(let p of products){
+ if(!/^Secret Lair Drop:/i.test(p.name)||/bundle/i.test(p.name)||number(p))continue
+ let title=p.name.slice(18).trim(),finish=title.match(/(?: - | \()([^()]*?foil(?: etched)?(?: ed[i]?t[i]?on| version)?)\)?$/i)?.[1]||'Unspecified'
+ if(finish.includes(' - '))finish=finish.split(' - ').pop()
+ let base=norm(title.slice(0,finish==='Unspecified'?undefined:title.lastIndexOf(finish)))
+ base=base.replace(/therosstargazingvol(i+v?|v)\D*$/,'therosstargazingvolume$1').replace(/(?:nonfoil|foil)edition$|extralife2026$/,'');let options=drops.filter(d=>base.endsWith(norm(d.name))||base===norm(d.slug)).sort((a,b)=>norm(b.name).length-norm(a.name).length)
+ let d=options[0],desc=p.extendedData.find(x=>x.name==='OracleText')?.value||''
+ let lines=[...desc.replace(/<[^>]+>/g,'\n').matchAll(/(?:^|[•\s])(\d+)\s*[x×]\s*([^\n\r]+)/gim)].map(m=>[+m[1],norm(m[2])])
+ let zodiac='capricorn aquarius pisces aries taurus gemini cancer leo virgo libra scorpio sagittarius'.split(' ').findIndex(sign=>base==='astrologylands'+sign)
+ if(zodiac>=0){
+ let pool=drops.find(x=>x.slug==='the-astrology-lands'),card=pool?.cards.find(c=>+number(byId.get(c.id))===384+zodiac)
+ if(card&&desc.toLowerCase().includes(card.name.toLowerCase())){d={...pool,cards:[card]};lines=[[5,norm(card.name)]]}
+ }
+ if(/^(theoddlands|thestrangesands)/.test(base)){
+ let pool=drops.find(x=>x.name===(base.startsWith('theoddlands')?'The Oddlands':'The Strange Sands')),card=pool?.cards.find(c=>base.includes(norm(c.name)))
+ if(card)d={...pool,cards:[card]}
+ }
+ if(!d&&lines.length>=2){
+ let possible=drops.filter(t=>!/bundle/i.test(t.name)&&t.cards.length===lines.length&&new Set(t.cards.map(c=>c.name)).size===lines.length&&t.cards.every(c=>lines.some(l=>l[1].includes(norm(c.name.split(' //')[0]))))&&t.name.toLowerCase().split(/\W+/).some(w=>w.length>=4&&base.includes(w)))
+ if(possible.length===1)d=possible[0]
+ }
+ if(!d||options[1]&&norm(d.name)===norm(options[1].name)||!d.cards.length){pending.push([p.productId,title]);continue}
+ let foil=!/non.?foil/i.test(finish),special=norm(finish).replace(/edition|edtion|version|traditional/g,'')
+ let issues=new Set(),taken=new Set()
+ if(/\b(JP|JPN|Japanese|Chinese|French|German|Spanish|Italian|Korean)\b/i.test(title))issues.add('Verify language'); let cards=d.cards.map(c=>{
+ let orig=byId.get(c.id),same=(groups[number(orig)]||[]).filter(x=>x.name.split(' (')[0]===orig.name.split(' (')[0])
+ let matches=same.filter(x=>foil?(special==='foil'?!/\([^)]*foil(?: etched)?\)/i.test(x.name):norm(x.name).endsWith(special)):! /\([^)]*foil(?: etched)?\)/i.test(x.name))
+ let id=matches.length===1?matches[0].productId:null
+ if(!id&&same.length===1&&!/\([^)]*foil(?: etched)?\)/i.test(orig.name)&&values[c.id+(foil?'F':'N')]!=null)id=c.id
+ if(!id||finish==='Unspecified')issues.add('Check printing')
+ let key=norm(c.name.split(' //')[0]),i=lines.findIndex((l,j)=>!taken.has(j)&&l[1].includes(key))
+ if(i>=0)taken.add(i)
+ else if(lines.length||/\b(?:two|three|four|five|ten|\d+) (?:copies|of each)/i.test(desc))issues.add('Check quantities')
+ return {name:c.name,id,qty:i<0?1:lines[i][0],side:foil?'F':'N'}
+ })
+ if(lines.some((l,j)=>!taken.has(j)&&!l[1].includes('token')&&!l[1].includes('bonus')))issues.add('Check contents')
+ if(!lines.length)issues.add('No itemized count')
+ used.add(d.slug)
+ rows.push({id:p.productId,title,finish,slug:d.slug,date:d.date,cards,bonus:d.bonus,issues:[...issues]})
+ }
+ return {rows,pending,missing:drops.filter(d=>!used.has(d.slug)&&!/bundle/i.test(d.name)).map(d=>d.name),values}
+}
+const http=require('http')
+async function get(url){
+ let r=await fetch(url,{signal:AbortSignal.timeout(45000)})
+ if(!r.ok)throw Error(url+' returned '+r.status)
+ return r.text()
+}
+const root='https://www.manavalue.org/secret-lair',feed='https://tcgcsv.com/tcgplayer/1/2576/'
+let busy=false,status='Ready'
+async function update(){
+ if(busy)return
+ busy=true
+ try{
+ let drops=read('contents.json',{}),errors=[],count=0
+ status='Checking catalog'
+ try{
+ let list=[...new Set([...extract(await get(root)).matchAll(/"slug":"([\w-]+)"/g)].map(m=>m[1]))]
+ if(!list.length)throw Error('Catalog format changed')
+ for(let slug of list)if(!Object.hasOwn(drops,slug)){
+ status='Loading '+slug
+ try{
+ let d=parse(extract(await get(root+'/'+slug+'?price=sld')))
+ if(d.slug!==slug||!d.cards.length)throw Error('Invalid contents')
+ drops[slug]=d;save('contents.json',drops);count++
+ }catch(e){errors.push(slug+' '+e.message);if(e.message.includes('429'))break}
+ await new Promise(r=>setTimeout(r,600))
+ }
+ }catch(e){errors.push(e.message)}
+ status='Refreshing market prices'
+ let [products,prices]=await Promise.all(['products','prices'].map(async k=>JSON.parse(await get(feed+k)).results))
+ let {values,...catalog}=build(Object.values(drops),products,prices)
+ if(catalog.rows.length<500||Object.keys(values).length<3000)throw Error('Incomplete feed')
+ let db=read('history.json',{history:[]})
+ let time=new Date().toISOString()
+ if(db.history.at(-1)?.time.slice(0,10)===time.slice(0,10))db.history.pop()
+ db.history.push({time,values})
+ save('history.json',{...catalog,history:db.history,errors})
+ status=count+' new pages · '+errors.length+' import errors'
+ }catch(e){status='Update failed · '+e.message;process.exitCode=1}
+ finally{busy=false;console.log(status)}
+}
+module.exports={build,parse}
+if(require.main===module){
+ process.chdir(__dirname)
+ if(process.argv.includes('--sync'))update()
+ else http.createServer((req,res)=>{
+ let send=(type,data)=>{res.writeHead(200,{'Content-Type':type,'Cache-Control':'no-store'});res.end(data)}
+ if(req.headers.host!=='127.0.0.1:4387'){res.writeHead(403);return res.end()}
+ if(req.url==='/sync'&&req.method==='POST'&&req.headers.origin==='http://127.0.0.1:4387')update()
+ if(req.url==='/status'||req.url==='/sync')return send('application/json',JSON.stringify({busy,status}))
+ if(req.url==='/data')return send('application/json',fs.existsSync('history.json')?fs.readFileSync('history.json'):'{}')
+ send('text/html; charset=utf-8',fs.readFileSync('index.html'))
+ }).listen(4387,'127.0.0.1',()=>console.log('Open http://127.0.0.1:4387'))
+}
+
