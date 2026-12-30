@@ -133,3 +133,37 @@ async function testIndependentPrices(){
  assert.deepEqual(errors,[])
 }
 testIndependentPrices().catch(e=>{console.error(e);process.exitCode=1})
+
+function testCatalogCoverage(){
+ const {build}=require('./tracker')
+ const field=(name,value)=>({name,value})
+ const cards=[{productId:1001,groupId:2576,name:'Example Card',extendedData:[field('Number','1')]}]
+ const products=[...cards,{productId:1002,groupId:2576,name:'Secret Lair x Example: Drop - Non-Foil Edition',extendedData:[field('OracleText','1x Example Card')]},{productId:1003,groupId:2576,name:'Secret Lair Superdrop: Example: Drop - Non-Foil Edition',extendedData:[field('OracleText','1x Example Card')]},{productId:1004,groupId:2576,name:'Secret Lair x Example: Drop - JP Non-Foil Edition',extendedData:[field('OracleText','1x Example Card')]},{productId:1005,groupId:17667,name:'Example Card',extendedData:[field('Number','1')]},{productId:1006,groupId:2576,name:'Secret Lair Drop: Example Bundle',extendedData:[]}]
+ const drops=[{slug:'example-drop',name:'Example: Drop',date:'2026-01-01',cards:[{name:'Example Card',id:1001}],bonus:[]},{slug:'the-zeta-set',name:'The Zeta Set',date:'2026-09-02',cards:[],bonus:[]}]
+ const prices=[{productId:1001,subTypeName:'Normal',marketPrice:10,lowPrice:9}]
+ products.push({groupId:24836,productId:714891,name:'Secret Lair x MSCHF: The Zeta Set Booster Pack',extendedData:[]})
+ for(let i=1;i<=121;i++)for(let t=0;t<3;t++){
+   const n=i+t*121,id=800000+n,rar=i<=52?'C':i<=91?'U':i<=111?'R':'M'
+   products.push({groupId:24836,productId:id,name:'Card '+i+' ('+String(n).padStart(4,'0')+')',extendedData:[field('Number',String(n)),field('Rarity',rar)]})
+   prices.push({productId:id,subTypeName:'Normal',marketPrice:[1,2,3][t],lowPrice:1})
+ }
+ prices.push({productId:714891,subTypeName:'Normal',marketPrice:10,lowPrice:8})
+ const result=build(drops,products,prices)
+ assert.deepEqual(result.rows.map(r=>r.id),[1002,1003,1004,714891])
+ assert.equal(result.rows[0].cards[0].id,1001)
+ assert.deepEqual(result.rows[0].issues,[])
+ assert.deepEqual(result.rows[2].issues,['No language-specific prices'])
+ const z=result.rows.at(-1)
+ assert.equal(z.kind,'ev')
+ assert.equal(z.cards.length,363)
+ assert.deepEqual(z.issues,[])
+ assert(Math.abs(z.cards.reduce((s,c)=>s+c.qty,0)-7)<1e-9)
+ const expected=ctx.calc(z,result.values,[],{},result.low)
+ assert(Math.abs(expected.b-840)<1e-8)
+ assert(Math.abs(expected.lg-40)<1e-8)
+ assert(ctx.cells(expected).includes('Expected value'))
+ const incomplete={...result.values};delete incomplete[z.cards[0].id+'N']
+ assert(Number.isNaN(ctx.calc(z,incomplete).b))
+ assert(build(drops,products.filter(p=>p.productId!==800001),prices).rows.at(-1).issues.length)
+}
+testCatalogCoverage()
