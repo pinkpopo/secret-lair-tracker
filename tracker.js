@@ -20,11 +20,33 @@ function parse(s){
 const read=(file,def)=>fs.existsSync(file)?JSON.parse(fs.readFileSync(file)):def
 const save=(file,x)=>{fs.writeFileSync(file+'.tmp',JSON.stringify(x));fs.renameSync(file+'.tmp',file)}
 const norm=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/secret lair x |secret lair drop: |[™®]/g,'').replace(/&/g,'and').replace(/[^a-z0-9]/g,'')
-const number=p=>p?.extendedData.find(x=>x.name==='Number')?.value
+const field=(p,name)=>p?.extendedData?.find(x=>x.name===name)?.value
+const number=p=>field(p,'Number')
+const productPrefix=/^Secret Lair(?: Drop:| Superdrop:| Roadshow Edition:| Commander Deck:| Deck:| Countdown Kit:|:| x )/i
+const catalogKey=s=>norm(s.replace(/\b(?:EN|JP|JPN|SP)[\s(-]*$/i,'')).replace(/sonicthehedgehogsuperdrop/g,'sonic').replace(/dungeonsanddragons/g,'dandd').replace(/extralife2025$/,'')
+const zetaSlots={C:3.6,U:2.3,R:.825,M:.275},zetaCounts={C:52,U:39,R:20,M:10},zetaTreatments=[.85,.10,.05]
+function zetaRow(products,drops){
+ const pack=products.find(p=>p.productId===714891&&p.groupId===24836),d=drops.find(x=>x.slug==='the-zeta-set')
+ if(!pack||!d)return null
+ const pool=products.filter(p=>p.groupId===24836&&Number(number(p))>=1&&Number(number(p))<=363), byNumber=new Map(pool.map(p=>[Number(number(p)),p]))
+ const issues=[],cards=[]
+ if(pool.length!==363||byNumber.size!==363)issues.push('Incomplete Zeta printing catalog')
+ for(let i=1;i<=121;i++){
+  const first=byNumber.get(i),rar=field(first,'Rarity'),name=first?.name.replace(/ \(\d+\)$/,'')
+  if(!zetaCounts[rar]){issues.push('Missing Zeta rarity');continue}
+  for(let t=0;t<3;t++){
+   const p=byNumber.get(i+121*t)
+   if(!p||field(p,'Rarity')!==rar||p.name.replace(/ \(\d+\)$/,'')!==name){issues.push('Missing Zeta treatment');continue}
+   cards.push({id:p.productId,name:p.name,side:'N',qty:zetaSlots[rar]/zetaCounts[rar]*zetaTreatments[t],treatment:['Photocopy','Photocopy negative','Color banding'][t]})
+  }
+ }
+ for(const [rar,n] of Object.entries(zetaCounts))if(pool.filter(p=>field(p,'Rarity')===rar).length!==n*3)issues.push('Unexpected Zeta rarity counts')
+ return {id:pack.productId,title:pack.name,finish:'Randomized booster',slug:d.slug,date:d.date,cards,bonus:[],kind:'ev',issues:[...new Set(issues)]}
+}
 function build(drops,products,prices){
  const reviewed=require('./reviewed.json')
  const byId=new Map(products.map(p=>[p.productId,p])),groups={},values={},low={}
- for(let p of products)if(number(p)) (groups[number(p)]??=[]).push(p)
+ for(let p of products)if(number(p)) (groups[(p.groupId||2576)+':'+number(p)]??=[]).push(p)
  for(let p of prices){
    if(!['Normal','Foil'].includes(p.subTypeName))continue
    const key=p.productId+(p.subTypeName==='Normal'?'N':'F')
@@ -33,12 +55,17 @@ function build(drops,products,prices){
  }
  let rows=[],pending=[],used=new Set()
  for(let p of products){
- if(!/^Secret Lair Drop:/i.test(p.name)||/bundle/i.test(p.name)||number(p))continue
- let title=p.name.slice(18).trim(),finish=title.match(/(?: - | \()([^()]*?foil(?: etched)?(?: ed[i]?t[i]?on| version)?)\)?$/i)?.[1]||'Unspecified'
+ if(!productPrefix.test(p.name)||/bundle/i.test(p.name)||number(p)||p.groupId===24836)continue
+ let title=p.name.replace(productPrefix,'').trim(),finish=title.match(/(?: - | \()([^()]*?foil(?: etched)?(?: ed[i]?t[i]?on| version)?)\)?$/i)?.[1]||'Unspecified'
  if(finish.includes(' - '))finish=finish.split(' - ').pop()
- let base=norm(title.slice(0,finish==='Unspecified'?undefined:title.lastIndexOf(finish)))
- base=base.replace(/therosstargazingvol(i+v?|v)\D*$/,'therosstargazingvolume$1').replace(/(?:nonfoil|foil)edition$|extralife2026$/,'');let options=drops.filter(d=>base.endsWith(norm(d.name))||base===norm(d.slug)).sort((a,b)=>norm(b.name).length-norm(a.name).length)
- let d=options[0],desc=p.extendedData.find(x=>x.name==='OracleText')?.value||''
+ let base=catalogKey(title.slice(0,finish==='Unspecified'?undefined:title.lastIndexOf(finish)))
+ base=base.replace(/therosstargazingvol(i+v?|v)\D*$/,'therosstargazingvolume$1').replace(/(?:nonfoil|foil)edition$|extralife2026$/,'');let options=drops.filter(d=>base.endsWith(catalogKey(d.name))||base===catalogKey(d.slug)).sort((a,b)=>norm(b.name).length-norm(a.name).length)
+ let d=options[0],desc=field(p,'OracleText')||''
+ const alias={677412:'d-d-lands-of-the-forgotten-realms',677413:'d-d-lands-of-the-forgotten-realms',210718:'ultimate-edition',230386:'ultimate-edition-2',230482:'ultimate-edition-2'}
+ if(alias[p.productId])d=drops.find(x=>x.slug===alias[p.productId])
+ if(!d&&/^(?:alien auroras|featuring: deathburger)$/i.test(title.replace(/^Chaos Vault Drop: /i,'')))d=drops.find(x=>catalogKey(title).endsWith(catalogKey(x.name)))
+ // Explicitly distinguish nonfoil Chaos Vault versions without finish suffix.
+ if([646796,646803].includes(p.productId))finish='Non-Foil Edition'
  let lines=[...desc.replace(/<[^>]+>/g,'\n').matchAll(/(?:^|[•\s])(\d+)\s*[x×]\s*([^\n\r]+)/gim)].map(m=>[+m[1],norm(m[2])])
  let zodiac='capricorn aquarius pisces aries taurus gemini cancer leo virgo libra scorpio sagittarius'.split(' ').findIndex(sign=>base==='astrologylands'+sign)
  if(zodiac>=0){
@@ -53,14 +80,16 @@ function build(drops,products,prices){
  let possible=drops.filter(t=>!/bundle/i.test(t.name)&&t.cards.length===lines.length&&new Set(t.cards.map(c=>c.name)).size===lines.length&&t.cards.every(c=>lines.some(l=>l[1].includes(norm(c.name.split(' //')[0]))))&&t.name.toLowerCase().split(/\W+/).some(w=>w.length>=4&&base.includes(w)))
  if(possible.length===1)d=possible[0]
  }
+ // Official Winter Diva contains six cards; Mana Value's cached list omits Swan Song.
+ if(d?.slug==='hatsune-miku-winter-diva'&&!d.cards.some(c=>c.name==='Swan Song'))d={...d,cards:[...d.cards,{name:'Swan Song',id:617863}]}
  if(!d||options[1]&&norm(d.name)===norm(options[1].name)||!d.cards.length){pending.push([p.productId,title]);continue}
- let foil=!/non.?foil/i.test(finish),special=norm(finish).replace(/edition|edtion|version|traditional/g,'')
+ let foil=!/non.?foil/i.test(finish),special=norm(finish).replace(/edition|edtion|version|traditional|^jp|^sp/g,'')
  let issues=new Set(),taken=new Set()
- if(/\b(JP|JPN|Japanese|Chinese|French|German|Spanish|Italian|Korean)\b/i.test(title))issues.add('Verify language'); let cards=d.cards.map(c=>{
- let orig=byId.get(c.id),same=(groups[number(orig)]||[]).filter(x=>x.name.split(' (')[0]===orig.name.split(' (')[0])
+ if(/\b(JP|JPN|SP|Japanese|Chinese|French|German|Spanish|Italian|Korean)\b/i.test(title))issues.add('Verify language'); let cards=d.cards.map(c=>{
+ let orig=byId.get(c.id),same=orig?(groups[(orig.groupId||2576)+':'+number(orig)]||[]).filter(x=>x.name.split(' (')[0]===orig.name.split(' (')[0]):[]
  let matches=same.filter(x=>foil?(special==='foil'?!/\([^)]*foil(?: etched)?\)/i.test(x.name):norm(x.name).endsWith(special)):! /\([^)]*foil(?: etched)?\)/i.test(x.name))
  let id=matches.length===1?matches[0].productId:null
- if(!id&&same.length===1&&!/\([^)]*foil(?: etched)?\)/i.test(orig.name)&&values[c.id+(foil?'F':'N')]!=null)id=c.id
+ if(!id&&orig&&same.length===1&&!/\([^)]*foil(?: etched)?\)/i.test(orig.name)&&values[c.id+(foil?'F':'N')]!=null)id=c.id
  if(!id||finish==='Unspecified')issues.add('Check printing')
  let key=norm(c.name.split(' //')[0]),i=lines.findIndex((l,j)=>!taken.has(j)&&l[1].includes(key))
  if(i>=0)taken.add(i)
@@ -83,11 +112,15 @@ function build(drops,products,prices){
      issues.clear()
    }
  }
- if(p.productId===258492)issues=new Set(['Mixed-finish Commander deck requires separate pricing'])
+ if(p.productId===258492||/(?:Commander )?Deck:/i.test(p.name))issues=new Set(['Mixed-finish Commander deck requires separate pricing'])
+ if(p.groupId===17667)issues=new Set(['Randomized foil contents require separate pricing'])
+ if(p.groupId===2632)issues=new Set(['Verify sealed box contents and finish'])
  if(issues.has('Verify language'))issues=new Set(['No language-specific prices'])
  used.add(d.slug)
  rows.push({id:p.productId,title,finish,slug:d.slug,date:d.date,cards,bonus:d.bonus,issues:[...issues]})
  }
+ const zeta=zetaRow(products,drops)
+ if(zeta){rows.push(zeta);used.add(zeta.slug)}
  return {rows,pending,missing:drops.filter(d=>!used.has(d.slug)&&!/bundle/i.test(d.name)).map(d=>d.name),values,low}
 }
 const http=require('http')
@@ -96,7 +129,7 @@ async function get(url){
  if(!r.ok)throw Error(url+' returned '+r.status)
  return r.text()
 }
-const root='https://www.manavalue.org/secret-lair',feed='https://tcgcsv.com/tcgplayer/1/2576/'
+const root='https://www.manavalue.org/secret-lair',feed='https://tcgcsv.com/tcgplayer/1/'
 let busy=false,status='Ready'
 async function fillSealed(rows,values,errors,request=get,low=null,directLow=[]){
  const direct=[]
@@ -125,7 +158,7 @@ async function fillSealed(rows,values,errors,request=get,low=null,directLow=[]){
 async function fillSingles(rows,values,errors,request=get){
  const missing=new Map(),found=[]
  for(const row of rows){
-   if(row.issues.length)continue // No substitutions for unresolved printing or language.
+   if(row.issues.length||row.kind==='ev')continue // No substitutions for unresolved printing or language.
    for(const {id,side} of row.cards){
      if(!Number.isInteger(id)||!['N','F'].includes(side)||values[id+side]!=null)continue
      if(!missing.has(id))missing.set(id,new Set())
@@ -205,7 +238,15 @@ async function update(){
  }
  }catch(e){errors.push(e.message)}
  status='Refreshing Market and TCG Low prices'
- let products=JSON.parse(await get(feed+'products')).results; await new Promise(r=>setTimeout(r,400)); let prices=JSON.parse(await get(feed+'prices')).results
+ let products=[],prices=[]
+ for(const group of [2576,24836,17667,2632]){
+  const p=JSON.parse(await get(feed+group+'/products')).results
+  await new Promise(r=>setTimeout(r,400))
+  const v=JSON.parse(await get(feed+group+'/prices')).results
+  if(!p?.length||!v?.length)throw Error('Incomplete feed group '+group)
+  products.push(...p);prices.push(...v)
+  await new Promise(r=>setTimeout(r,400))
+ }
  let {values,low,...catalog}=build(Object.values(drops),products,prices)
  if(catalog.rows.length<500||Object.keys(values).length<3000)throw Error('Incomplete feed')
  let db=read('history.json',{history:[]})
