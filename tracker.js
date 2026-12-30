@@ -23,9 +23,14 @@ const norm=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().re
 const number=p=>p?.extendedData.find(x=>x.name==='Number')?.value
 function build(drops,products,prices){
  const reviewed=require('./reviewed.json')
- const byId=new Map(products.map(p=>[p.productId,p])),groups={},values={}
+ const byId=new Map(products.map(p=>[p.productId,p])),groups={},values={},low={}
  for(let p of products)if(number(p)) (groups[number(p)]??=[]).push(p)
- for(let p of prices)if(Number.isFinite(p.marketPrice))values[p.productId+(p.subTypeName==='Normal'?'N':'F')]=Math.round(p.marketPrice*100)
+ for(let p of prices){
+   if(!['Normal','Foil'].includes(p.subTypeName))continue
+   const key=p.productId+(p.subTypeName==='Normal'?'N':'F')
+   if(Number.isFinite(p.marketPrice)&&p.marketPrice>0)values[key]=Math.round(p.marketPrice*100)
+   if(Number.isFinite(p.lowPrice)&&p.lowPrice>0)low[key]=Math.round(p.lowPrice*100)
+ }
  let rows=[],pending=[],used=new Set()
  for(let p of products){
  if(!/^Secret Lair Drop:/i.test(p.name)||/bundle/i.test(p.name)||number(p))continue
@@ -83,7 +88,7 @@ function build(drops,products,prices){
  used.add(d.slug)
  rows.push({id:p.productId,title,finish,slug:d.slug,date:d.date,cards,bonus:d.bonus,issues:[...issues]})
  }
- return {rows,pending,missing:drops.filter(d=>!used.has(d.slug)&&!/bundle/i.test(d.name)).map(d=>d.name),values}
+ return {rows,pending,missing:drops.filter(d=>!used.has(d.slug)&&!/bundle/i.test(d.name)).map(d=>d.name),values,low}
 }
 const http=require('http')
 async function get(url){
@@ -93,16 +98,21 @@ async function get(url){
 }
 const root='https://www.manavalue.org/secret-lair',feed='https://tcgcsv.com/tcgplayer/1/2576/'
 let busy=false,status='Ready'
-async function fillSealed(rows,values,errors,request=get){
+async function fillSealed(rows,values,errors,request=get,low=null,directLow=[]){
  const direct=[]
  for(const {id} of rows){
-   if(values[id+'N']!=null)continue
+   if(values[id+'N']!=null&&(!low||low[id+'N']!=null))continue
    try{
      const points=JSON.parse(await request('https://mpapi.tcgplayer.com/v2/product/'+id+'/pricepoints'))
-     const price=points.find(p=>p.printingType==='Normal')?.marketPrice
-     if(Number.isFinite(price)&&price>0){
+     const point=points.find(p=>p.printingType==='Normal')
+     const price=point?.marketPrice
+     if(values[id+'N']==null&&Number.isFinite(price)&&price>0){
        values[id+'N']=Math.round(price*100)
        direct.push(id)
+     }
+     if(low&&low[id+'N']==null&&Number.isFinite(point?.lowPrice)&&point.lowPrice>0){
+       low[id+'N']=Math.round(point.lowPrice*100)
+       directLow.push(id)
      }
    }catch(e){
      errors.push('Sealed price '+id+' '+e.message)
@@ -194,17 +204,18 @@ async function update(){
  await new Promise(r=>setTimeout(r,600))
  }
  }catch(e){errors.push(e.message)}
- status='Refreshing market prices'
+ status='Refreshing Market and TCG Low prices'
  let products=JSON.parse(await get(feed+'products')).results; await new Promise(r=>setTimeout(r,400)); let prices=JSON.parse(await get(feed+'prices')).results
- let {values,...catalog}=build(Object.values(drops),products,prices)
+ let {values,low,...catalog}=build(Object.values(drops),products,prices)
  if(catalog.rows.length<500||Object.keys(values).length<3000)throw Error('Incomplete feed')
  let db=read('history.json',{history:[]})
- const direct=await fillSealed(catalog.rows,values,errors); console.log(direct.length,"direct sealed prices",errors.slice(0,2)); const singles=errors.some(e=>/Sealed price .*returned (401|403|429)/.test(e))?[]:await fillSingles(catalog.rows,values,errors)
+ const directLow=[]
+ const direct=await fillSealed(catalog.rows,values,errors,get,low,directLow); console.log(direct.length,"direct sealed prices",errors.slice(0,2)); const singles=errors.some(e=>/Sealed price .*returned (401|403|429)/.test(e))?[]:await fillSingles(catalog.rows,values,errors)
  console.log(singles.length,'direct singles prices')
  let time=new Date().toISOString()
  const shipped=await delivered(values,db.history,time)
  if(db.history.at(-1)?.time.slice(0,10)===time.slice(0,10))db.history.pop()
- db.history.push({time,values,direct,singles,shipped})
+ db.history.push({time,values,low,direct,directLow,singles,shipped})
  save('history.json',{...catalog,history:db.history,errors})
  status=count+' new pages · '+errors.length+' import errors'
  }catch(e){status='Update failed · '+e.message;process.exitCode=1}

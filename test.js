@@ -16,6 +16,33 @@ setImmediate(()=>{
  assert(Number.isNaN(ctx.calc(r,v).g))
  for(let c of r.cards)v[c.id+c.side]=100
  assert.equal(ctx.calc(r,v).g,100)
+ const compared=ctx.calc(r,v,[],{}, {[r.id+'N']:1500})
+ assert.equal(compared.g,100)
+ assert.equal(compared.lg,-500)
+ assert.equal(compared.p,100/900)
+ assert.equal(compared.lp,-500/1500)
+ assert(Number.isNaN(ctx.calc(r,v).lg))
+ const onlyLow={...v};delete onlyLow[r.id+'N']
+ const lowOnly=ctx.calc(r,onlyLow,[],{[r.id]:{cents:800,date:'2026-12-30'}},{[r.id+'N']:1500})
+ assert(Number.isNaN(lowOnly.g))
+ assert.equal(lowOnly.lg,-500)
+ assert(Number.isNaN(ctx.calc(r,onlyLow,[],{[r.id]:{cents:800}}).lg))
+ const marketOnly=ctx.calc(r,v,[],{[r.id]:{cents:800}})
+ assert.equal(marketOnly.g,100)
+ assert(Number.isNaN(marketOnly.lg))
+ assert(Number.isNaN(ctx.calc({...r,issues:['Check contents']},v,[],{},{[r.id+'N']:1500}).lg))
+ assert(ctx.cells(compared).includes('−$5.00'))
+ assert(ctx.cells(compared).includes('$1.00'))
+ vm.runInContext('rows = []',ctx)
+ ctx.basis.value='market';ctx.filter.selectedIndex=1
+ ctx.draw()
+ assert(ctx.count.textContent.includes('comparing Market'))
+ ctx.basis.value='low'
+ ctx.draw()
+ assert(ctx.count.textContent.includes('comparing TCG Low'))
+ // Restore snapshot rows for the detail test.
+ vm.runInContext('rows = db.rows.map(r=>calc(r,db.history.at(-1).values))',ctx)
+ ctx.filter.selectedIndex=0
  ctx.list.onclick({target:{closest:()=>({dataset:{id:r.id}})}})
  assert(ctx.detail.innerHTML.includes('Plains'))
  ctx.filter.selectedIndex=1;ctx.draw()
@@ -77,3 +104,32 @@ async function testOffers(){
  assert.equal((await delivered({},[],'2027-01-07',async()=>5000))[450532].cents,5000)
 }
 testOffers().catch(e=>{console.error(e);process.exitCode=1})
+
+async function testIndependentPrices(){
+ const {build,fillSealed}=require('./tracker')
+ const result=build([],[],[
+  {productId:1,subTypeName:'Normal',marketPrice:80,lowPrice:150},
+  {productId:2,subTypeName:'Normal',marketPrice:100,lowPrice:null},
+  {productId:3,subTypeName:'Normal',marketPrice:null,lowPrice:90},
+  {productId:4,subTypeName:'Normal',marketPrice:0,lowPrice:0},
+  {productId:5,subTypeName:'Foil',marketPrice:7.25,lowPrice:9.99}
+ ])
+ assert.deepEqual(result.values,{'1N':8000,'2N':10000,'5F':725})
+ assert.deepEqual(result.low,{'1N':15000,'3N':9000,'5F':999})
+ const directLow=[],errors=[],calls=[]
+ const direct=await fillSealed([{id:1},{id:2},{id:3},{id:4}],result.values,errors,async url=>{
+  calls.push(url)
+  const id=Number(url.match(/product\/(\d+)/)[1])
+  return JSON.stringify([{printingType:'Normal',marketPrice:id===3?50:999,lowPrice:id===2?110:id===3?123:null}])
+ },result.low,directLow)
+ assert.equal(calls.length,3)
+ assert.equal(result.values['2N'],10000)
+ assert.equal(result.values['3N'],5000)
+ assert.equal(result.low['2N'],11000)
+ assert.equal(result.low['3N'],9000)
+ assert.equal(result.low['4N'],undefined)
+ assert.deepEqual(direct,[3,4])
+ assert.deepEqual(directLow,[2])
+ assert.deepEqual(errors,[])
+}
+testIndependentPrices().catch(e=>{console.error(e);process.exitCode=1})
