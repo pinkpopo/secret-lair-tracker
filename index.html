@@ -4,6 +4,10 @@
 
 .priceSort{display:inline-block;background:none;border:0;border-radius:4px;padding:0;color:inherit;font:inherit;font-weight:inherit;cursor:pointer;text-align:right}.priceSort:hover,.priceSort:focus-visible,.priceSort[aria-pressed="true"]{color:#73e4bd}.priceSort:focus-visible{outline:2px solid #73e4bd;outline-offset:3px}
 
+/* Product-specific thumbnails reserve their space before loading. */
+.cardIdentity{display:flex;align-items:center;gap:10px;min-width:0;text-align:left}.cardIdentityText{min-width:0;overflow-wrap:anywhere}.cardThumb{position:relative;display:grid;place-items:center;width:42px;height:59px;flex:0 0 42px;border-radius:4px;overflow:hidden;background:#232d3b;color:#a1b1ca;font-size:10px;line-height:1.1;text-align:center}.cardThumb img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#19202d}.cardThumb img[hidden]{display:none}
+@media(max-width:600px){.cardIdentity{gap:7px}.cardThumb{width:36px;height:51px;flex-basis:36px}#cardPrices td:first-child,#bonusPrices td:first-child{min-width:155px}}
+
 /* Sticky table headings follow the page scroll, not an inner scroll container. */
 @media(min-width:1021px){
 #scroll{overflow:visible}
@@ -90,10 +94,16 @@ function cardPrices(r,h){
  return r.cards.map(c=>{const key=c.id+c.side,marketEach=v[key],lowEach=w[key];return {...c,title:c.name,marketEach,lowEach,marketTotal:Number.isFinite(marketEach)?c.qty*marketEach:NaN,lowTotal:Number.isFinite(lowEach)?c.qty*lowEach:NaN}})
 }
 function cardPriceColumns(r){const total=r.kind==='ev'?'EV contribution':'total';return [['marketEach','Market each'],['lowEach','Low each'],['marketTotal','Market '+total],['lowTotal','Low '+total]]}
+function cardIdentity(c,subtitle){
+ const id = Number(c.id),valid=Number.isSafeInteger(id)&&id>0
+ // TCGCSV product image URLs use the same numeric TCGplayer product ID as our prices.
+ const image=valid?'<img src="https://tcgplayer-cdn.tcgplayer.com/product/'+id+'_200w.jpg" alt="" width="42" height="59" loading="lazy" decoding="async" onerror="this.hidden=true">':''
+ return '<div class="cardIdentity"><span class="cardThumb" aria-hidden="true">No<br>image'+image+'</span><span class="cardIdentityText">'+link(valid?id:null,c.name)+'<br><small>'+esc(subtitle||'')+'</small></span></div>'
+}
 function cardPriceRows(r,h,key,direction=-1){
  const cards=cardPrices(r,h)
  if(key)cards.sort((a,b)=>comparePrice(a,b,key,direction))
- return cards.map(c=>'<tr data-printing="'+c.id+c.side+'"><td>'+link(c.id,c.name)+'<br><small>'+(r.kind==='ev'?esc(c.treatment):(c.side==='F'?'Foil':'Nonfoil'))+'</small></td><td>'+(r.kind==='ev'?c.qty.toFixed(4):c.qty)+'</td><td>'+cash(c.marketEach)+(h.singles?.includes(c.id+c.side)?'<br><small>Direct market</small>':'')+'</td><td>'+cash(c.lowEach)+(h.singlesLow?.includes(c.id+c.side)?'<br><small>Direct low</small>':'')+'</td><td>'+cash(c.marketTotal)+'</td><td>'+cash(c.lowTotal)+'</td></tr>').join('')
+ return cards.map(c=>'<tr data-printing="'+c.id+c.side+'"><td>'+cardIdentity(c,r.kind==='ev'?c.treatment:(c.side==='F'?'Foil':'Nonfoil'))+'</td><td>'+(r.kind==='ev'?c.qty.toFixed(4):c.qty)+'</td><td>'+cash(c.marketEach)+(h.singles?.includes(c.id+c.side)?'<br><small>Direct market</small>':'')+'</td><td>'+cash(c.lowEach)+(h.singlesLow?.includes(c.id+c.side)?'<br><small>Direct low</small>':'')+'</td><td>'+cash(c.marketTotal)+'</td><td>'+cash(c.lowTotal)+'</td></tr>').join('')
 }
 function cardPriceTable(r,h){
  return '<table id="cardPrices"><thead><tr><th scope="col">Printing</th><th scope="col">'+(r.kind==='ev'?'Expected copies':'Qty')+'</th>'+cardPriceColumns(r).map(([key,label])=>'<th scope="col" aria-sort="none"><button type="button" class="priceSort" data-card-sort="'+key+'" aria-pressed="false" aria-label="Sort '+label+' high to low">'+label+' ↕</button></th>').join('')+'</tr></thead><tbody>'+cardPriceRows(r,h)+'</tbody></table>'
@@ -119,7 +129,7 @@ list.onclick=e=>{
 let r=rows.find(x=>x.id==e.target.closest('tr')?.dataset.id);if(!r)return
 let h=db.history.at(-1),v=r.issues.length?{}:h.values,w=r.issues.length?{}:(h.low||{})
 detailSort={r,h,key:null,direction:-1}
-detail.innerHTML='<h2>'+link(r.id,r.title)+'</h2><a target="_blank" href="https://www.manavalue.org/secret-lair/'+encodeURIComponent(r.slug)+'?price=sld">View Mana Value ↗</a><p>'+esc(r.reason)+'</p>'+(r.kind==='ev'?'<p>Seven randomized cards. EV weights rarity and treatment using published pack odds and assumes equal likelihood within each rarity. No individual card or return is guaranteed. Possible bonuses excluded.</p>':'')+cardPriceTable(r,h)+'<h3>Daily history</h3><table><tr><th>UTC</th><th>Sealed Market</th><th>Sealed TCG Low</th><th>Singles Market / EV</th><th>Singles TCG Low / EV</th>'+comparisonLabels().map(label=>'<th>'+label+'</th>').join('')+'</tr>'+db.history.slice().reverse().map(h=>'<tr><td>'+h.time.slice(0,10)+'</td>'+cells(calc(r,h.values,h.direct,h.shipped,h.low,h.directLow))+'</tr>').join('')+'</table><details><summary>Single price history</summary>'+r.cards.map(c=>'<p>'+esc(c.name)+'<br>'+db.history.map(h=>h.time.slice(0,10)+' Market '+cash(r.issues.length?NaN:h.values[c.id+c.side])+' / Low '+cash(r.issues.length?NaN:h.low?.[c.id+c.side])).join(' · ')+'</p>').join('')+'</details><h3>Possible bonuses · excluded</h3><table><tr><th>Card</th><th>Normal Market</th><th>Normal Low</th><th>Foil Market</th><th>Foil Low</th></tr>'+r.bonus.map(c=>'<tr><td>'+link(c.id,c.name)+'<br><small>'+esc(c.kind||'')+'</small></td><td>'+cash(v[c.id+'N'])+'</td><td>'+cash(w[c.id+'N'])+'</td><td>'+cash(v[c.id+'F'])+'</td><td>'+cash(w[c.id+'F'])+'</td></tr>').join('')+'</table>'
+detail.innerHTML='<h2>'+link(r.id,r.title)+'</h2><a target="_blank" href="https://www.manavalue.org/secret-lair/'+encodeURIComponent(r.slug)+'?price=sld">View Mana Value ↗</a><p>'+esc(r.reason)+'</p>'+(r.kind==='ev'?'<p>Seven randomized cards. EV weights rarity and treatment using published pack odds and assumes equal likelihood within each rarity. No individual card or return is guaranteed. Possible bonuses excluded.</p>':'')+cardPriceTable(r,h)+'<h3>Daily history</h3><table><tr><th>UTC</th><th>Sealed Market</th><th>Sealed TCG Low</th><th>Singles Market / EV</th><th>Singles TCG Low / EV</th>'+comparisonLabels().map(label=>'<th>'+label+'</th>').join('')+'</tr>'+db.history.slice().reverse().map(h=>'<tr><td>'+h.time.slice(0,10)+'</td>'+cells(calc(r,h.values,h.direct,h.shipped,h.low,h.directLow))+'</tr>').join('')+'</table><details><summary>Single price history</summary>'+r.cards.map(c=>'<p>'+esc(c.name)+'<br>'+db.history.map(h=>h.time.slice(0,10)+' Market '+cash(r.issues.length?NaN:h.values[c.id+c.side])+' / Low '+cash(r.issues.length?NaN:h.low?.[c.id+c.side])).join(' · ')+'</p>').join('')+'</details><h3>Possible bonuses · excluded</h3><table id="bonusPrices"><tr><th>Card</th><th>Normal Market</th><th>Normal Low</th><th>Foil Market</th><th>Foil Low</th></tr>'+r.bonus.map(c=>'<tr><td>'+cardIdentity(c,c.kind)+'</td><td>'+cash(v[c.id+'N'])+'</td><td>'+cash(w[c.id+'N'])+'</td><td>'+cash(v[c.id+'F'])+'</td><td>'+cash(w[c.id+'F'])+'</td></tr>').join('')+'</table>'
 modal.showModal()
 }
 async function load(){

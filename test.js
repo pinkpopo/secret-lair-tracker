@@ -133,6 +133,23 @@ setImmediate(()=>{
  assert(ctx.detail.innerHTML.includes('Market EV contribution'))
  assert(ctx.detail.innerHTML.includes('data-card-sort="lowEach"'))
  const originalDetail=ctx.detail.innerHTML
+ // Lazily loaded product-specific artwork follows the exact printing as it is sorted.
+ const zetaMarkup=ctx.cardPriceRows(zeta,snapshot)
+ const verifyThumbnails=markup=>{
+   const matches=Array.from(markup.matchAll(/data-printing="(\d+)[NF]"[^]*?<img src="https:\/\/tcgplayer-cdn\.tcgplayer\.com\/product\/(\d+)_200w\.jpg"/g))
+   assert.equal(matches.length,zeta.cards.length)
+   for(const m of matches)assert.equal(m[1],m[2])
+   assert.equal((markup.match(/loading="lazy"/g)||[]).length,zeta.cards.length)
+ }
+ verifyThumbnails(zetaMarkup)
+ verifyThumbnails(ctx.cardPriceRows(zeta,snapshot,'marketEach',-1))
+ assert(ctx.cardIdentity({id:null,name:'Unmatched card'},'Nonfoil').includes('No<br>image'))
+ assert(!ctx.cardIdentity({id:null,name:'Unmatched card'},'Nonfoil').includes('<img'))
+ const bonusEdition=db.rows.find(r=>r.bonus.some(c=>c.id))
+ ctx.list.onclick({target:{closest:()=>({dataset:{id:bonusEdition.id}})}})
+ const bonus=bonusEdition.bonus.find(c=>c.id)
+ assert(ctx.detail.innerHTML.split('id="bonusPrices"')[1].includes('/product/'+bonus.id+'_200w.jpg'))
+ ctx.list.onclick({target:{closest:()=>({dataset:{id:zeta.id}})}})
  for(const key of ['marketEach','lowEach','marketTotal','lowTotal']){
    ctx.detail.onclick({target:{closest:()=>headers[key]}})
    assert.equal(headers[key].closest('th')['aria-sort'],'descending')
