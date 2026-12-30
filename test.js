@@ -123,14 +123,17 @@ setImmediate(()=>{
    }
  }
  // Simulate header clicks while checking only the printing table body is updated.
- const body={},headers={}
+ const body={},headers={},cardCount={}
  for(const [key] of ctx.cardPriceColumns(zeta)){
    const th={setAttribute(k,v){this[k]=v}}
    headers[key]={dataset:{cardSort:key},closest:()=>th,setAttribute(k,v){this[k]=v}}
  }
- ctx.detail.querySelector=selector=>selector==='#cardPrices tbody'?body:headers[selector.match(/"(\w+)"/)[1]]
+ ctx.detail.querySelector=selector=>selector==='#cardPrices tbody'?body:selector==='#cardPriceCount'?cardCount:headers[selector.match(/"(\w+)"/)[1]]
  ctx.list.onclick({target:{closest:()=>({dataset:{id:zeta.id}})}})
  assert(ctx.detail.innerHTML.includes('Market EV contribution'))
+ assert(ctx.detail.innerHTML.includes('id="cardPriceScroll"'))
+ assert(html.includes('#cardPrices thead th{position:sticky'))
+ assert(html.includes('#cardPriceScroll{max-height:65dvh;overflow:auto'))
  assert(ctx.detail.innerHTML.includes('data-card-sort="lowEach"'))
  const originalDetail=ctx.detail.innerHTML
  // Lazily loaded product-specific artwork follows the exact printing as it is sorted.
@@ -190,6 +193,19 @@ setImmediate(()=>{
    checkCardOrder(zeta,snapshot,key,1,body.innerHTML)
  }
  assert.equal(ctx.detail.innerHTML,originalDetail)
+ const types=Array.from(ctx.treatmentOptions(zeta))
+ assert(types.includes('Photocopy')&&types.includes('Photocopy negative')&&types.includes('Color banding'))
+ assert(originalDetail.includes('id="cardTypeFilter"'))
+ for(const treatment of types){
+   ctx.detail.onchange({target:{id:'cardTypeFilter',value:treatment}})
+   const subset={...zeta,cards:zeta.cards.filter(c=>c.treatment===treatment)}
+   assert.equal(cardCount.textContent,subset.cards.length+' of '+zeta.cards.length+' printings')
+   checkCardOrder(subset,snapshot,'lowTotal',1,body.innerHTML)
+   const keys=new Set(subset.cards.map(c=>c.id+c.side))
+   for(const [,key] of body.innerHTML.matchAll(/data-printing="(\d+[NF])"/g))assert(keys.has(key))
+ }
+ ctx.detail.onchange({target:{id:'cardTypeFilter',value:''}})
+ assert.equal(cardCount.textContent,zeta.cards.length+' of '+zeta.cards.length+' printings')
  ctx.list.onclick({target:{closest:()=>({dataset:{id:r.id}})}})
  assert(ctx.detail.innerHTML.includes('aria-sort="none"'))
  ctx.filter.selectedIndex=1;ctx.draw()
