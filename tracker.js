@@ -112,6 +112,34 @@ async function fillSealed(rows,values,errors,request=get){
  }
  return direct
 }
+async function fillSingles(rows,values,errors,request=get){
+ const missing=new Map(),found=[]
+ for(const row of rows){
+   if(row.issues.length)continue // No substitutions for unresolved printing or language.
+   for(const {id,side} of row.cards){
+     if(!Number.isInteger(id)||!['N','F'].includes(side)||values[id+side]!=null)continue
+     if(!missing.has(id))missing.set(id,new Set())
+     missing.get(id).add(side)
+   }
+ }
+ for(const [id,sides] of missing){
+   if(request===get)await new Promise(resolve=>setTimeout(resolve,400))
+   try{
+     const points=JSON.parse(await request('https://mpapi.tcgplayer.com/v2/product/'+id+'/pricepoints'))
+     for(const side of sides){
+       const price=points.find(p=>p.printingType===(side==='F'?'Foil':'Normal'))?.marketPrice
+       if(Number.isFinite(price)&&price>0){
+         values[id+side]=Math.round(price*100)
+         found.push(id+side)
+       }
+     }
+   }catch(e){
+     errors.push('Single price '+id+' '+e.message)
+     if(/401|403|429/.test(e.message))break
+   }
+ }
+ return found
+}
 async function update(){
  if(busy)return
  busy=true
@@ -136,15 +164,17 @@ async function update(){
  let {values,...catalog}=build(Object.values(drops),products,prices)
  if(catalog.rows.length<500||Object.keys(values).length<3000)throw Error('Incomplete feed')
  let db=read('history.json',{history:[]})
- const direct=await fillSealed(catalog.rows,values,errors); console.log(direct.length,"direct sealed prices",errors.slice(0,2)); let time=new Date().toISOString()
+ const direct=await fillSealed(catalog.rows,values,errors); console.log(direct.length,"direct sealed prices",errors.slice(0,2)); const singles=errors.some(e=>/Sealed price .*returned (401|403|429)/.test(e))?[]:await fillSingles(catalog.rows,values,errors)
+ console.log(singles.length,'direct singles prices')
+ let time=new Date().toISOString()
  if(db.history.at(-1)?.time.slice(0,10)===time.slice(0,10))db.history.pop()
- db.history.push({time,values,direct})
+ db.history.push({time,values,direct,singles})
  save('history.json',{...catalog,history:db.history,errors})
  status=count+' new pages · '+errors.length+' import errors'
  }catch(e){status='Update failed · '+e.message;process.exitCode=1}
  finally{busy=false;console.log(status)}
 }
-module.exports={build,parse,fillSealed}
+module.exports={build,parse,fillSealed,fillSingles}
 if(require.main===module){
  process.chdir(__dirname)
  if(process.argv.includes('--sync'))update()

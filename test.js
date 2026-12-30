@@ -50,3 +50,17 @@ async function testSealed(){
  assert.deepEqual(errors,[])
 }
 testSealed().catch(e=>{console.error(e);process.exitCode=1})
+
+async function testSingles(){
+ const v={'1N':88},errors=[],calls=[]
+ const rows=[{issues:[],cards:[{id:1,side:'N'},{id:1,side:'F'},{id:2,side:'N'},{id:2,side:'F'},{id:2,side:'F'}]},{issues:['Verify language'],cards:[{id:3,side:'N'}]}]
+ const result=await require('./tracker').fillSingles(rows,v,errors,async url=>{
+   calls.push(url)
+   return JSON.stringify([{printingType:'Normal',marketPrice:9.34},{printingType:'Foil',marketPrice:url.includes('/1/')?11.05:null}])
+ })
+ assert.deepEqual(result,['1F','2N'])
+ assert.deepEqual(v,{'1N':88,'1F':1105,'2N':934})
+ assert.equal(calls.length,2)
+ assert.deepEqual(errors,[])
+}
+testSingles().catch(e=>{console.error(e);process.exitCode=1})
