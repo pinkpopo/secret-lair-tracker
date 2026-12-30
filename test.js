@@ -3,10 +3,25 @@ const db=require('./history.json')
 const ctx={location:{host:'example.org'},window:{snapshot:db},Option:function(){},console}
 let html=fs.readFileSync('index.html','utf8')
 for(let [,id] of html.matchAll(/ id=(\w+)/g))ctx[id]={value:'',selectedIndex:0,add(){},showModal(){},setAttribute(k,v){this[k]=v}}
+// Mimic the browser's first-option selection for the three comparison/sort controls.
+for(const select of ['basis','singleBasis','sort']){
+ const first=html.match(new RegExp('<select id='+select+'[^>]*><option value="([^"]+)"'))
+ ctx[select].value=first[1]
+}
 vm.createContext(ctx)
 vm.runInContext(html.split('<script>')[1].split('</script>')[0],ctx)
 setImmediate(()=>{
  assert(ctx.list.innerHTML.includes('Lands Under the Sea'))
+ assert.equal(ctx.basis.value,'low')
+ assert.equal(ctx.singleBasis.value,'low')
+ assert.equal(ctx.sort.value,'spread')
+ assert.equal(ctx.lowSpreadHead.textContent,'Low spread · Singles Low')
+ assert(ctx.count.textContent.includes('comparing TCG Low sealed · Singles Low'))
+ const initialOrders=Array.from(ctx.list.innerHTML.matchAll(/data-id="(\d+)"/g),m=>Number(m[1]))
+ const snapshotRows=vm.runInContext('rows.slice()',ctx)
+ const expectedOrder=snapshotRows.sort((a,b)=>Number(Number.isFinite(b.lgl))-Number(Number.isFinite(a.lgl))||b.lgl-a.lgl).map(r=>r.id)
+ assert.deepEqual(initialOrders,expectedOrder)
+ ctx.singleBasis.value='market' // Explicitly exercise the alternative valuation below.
  assert(!db.rows.some(r=>/bundle/i.test(r.title)))
  const lands=db.rows.filter(r=>r.title.includes('Lands Under the Sea'))
  assert.equal(lands.length,2)
