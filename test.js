@@ -33,6 +33,27 @@ setImmediate(()=>{
  assert(Number.isNaN(ctx.calc({...r,issues:['Check contents']},v,[],{},{[r.id+'N']:1500}).lg))
  assert(ctx.cells(compared).includes('−$5.00'))
  assert(ctx.cells(compared).includes('$1.00'))
+ const singlesLow={[r.id+'N']:800}
+ for(const c of r.cards)singlesLow[c.id+c.side]=60
+ const four=ctx.calc(r,v,[],{},singlesLow)
+ assert.equal(four.b,1000)
+ assert.equal(four.bl,600)
+ assert.equal(four.g,100)
+ assert.equal(four.lg,200)
+ assert.equal(four.gl,-300)
+ assert.equal(four.lgl,-200)
+ assert.equal(four.pl,-300/900)
+ assert.equal(four.lpl,-200/800)
+ ctx.singleBasis.value='low'
+ assert(ctx.cells(four).includes('−$2.00'))
+ assert(ctx.cells(four).includes('−$3.00'))
+ assert(ctx.cells(four).includes('Singles Low'))
+ assert(Number.isNaN(ctx.calc(r,v,[],{},{}).bl))
+ const noMarket={...v};delete noMarket[r.cards[0].id+r.cards[0].side]
+ assert(Number.isNaN(ctx.calc(r,noMarket,[],{},singlesLow).b))
+ assert.equal(ctx.calc(r,noMarket,[],{},singlesLow).bl,600)
+ ctx.singleBasis.value='market'
+
  vm.runInContext('rows = []',ctx)
  ctx.basis.value='market';ctx.filter.selectedIndex=1
  ctx.draw()
@@ -45,6 +66,9 @@ setImmediate(()=>{
  ctx.filter.selectedIndex=0
  ctx.list.onclick({target:{closest:()=>({dataset:{id:r.id}})}})
  assert(ctx.detail.innerHTML.includes('Plains'))
+ assert(ctx.detail.innerHTML.includes('Low each'))
+ assert(ctx.detail.innerHTML.includes('Low total'))
+ assert(ctx.detail.innerHTML.includes('Singles TCG Low / EV'))
  ctx.filter.selectedIndex=1;ctx.draw()
  console.log(ctx.count.textContent,'above sealed')
  ctx.filter.selectedIndex=3;ctx.draw()
@@ -167,3 +191,20 @@ function testCatalogCoverage(){
  assert(build(drops,products.filter(p=>p.productId!==800001),prices).rows.at(-1).issues.length)
 }
 testCatalogCoverage()
+
+async function testSinglesLow(){
+ const values={'1N':200},low={'2N':300},lowDirect=[],errors=[],calls=[]
+ const rows=[{issues:[],cards:[{id:1,side:'N'},{id:2,side:'N'},{id:3,side:'F'}]},{issues:['Verify language'],cards:[{id:4,side:'N'}]}]
+ const direct=await require('./tracker').fillSingles(rows,values,errors,async url=>{
+   calls.push(url)
+   const id=Number(url.match(/product\/(\d+)/)[1])
+   return JSON.stringify([{printingType:'Normal',marketPrice:10,lowPrice:5},{printingType:'Foil',marketPrice:8,lowPrice:null}])
+ },low,lowDirect)
+ assert.deepEqual(values,{'1N':200,'2N':1000,'3F':800})
+ assert.deepEqual(low,{'1N':500,'2N':300})
+ assert.deepEqual(direct,['2N','3F'])
+ assert.deepEqual(lowDirect,['1N'])
+ assert.equal(calls.length,3)
+ assert.deepEqual(errors,[])
+}
+testSinglesLow().catch(e=>{console.error(e);process.exitCode=1})

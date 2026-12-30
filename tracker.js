@@ -155,12 +155,12 @@ async function fillSealed(rows,values,errors,request=get,low=null,directLow=[]){
  }
  return direct
 }
-async function fillSingles(rows,values,errors,request=get){
+async function fillSingles(rows,values,errors,request=get,low=null,foundLow=[]){
  const missing=new Map(),found=[]
  for(const row of rows){
    if(row.issues.length||row.kind==='ev')continue // No substitutions for unresolved printing or language.
    for(const {id,side} of row.cards){
-     if(!Number.isInteger(id)||!['N','F'].includes(side)||values[id+side]!=null)continue
+     if(!Number.isInteger(id)||!['N','F'].includes(side)||(values[id+side]!=null&&(!low||low[id+side]!=null)))continue
      if(!missing.has(id))missing.set(id,new Set())
      missing.get(id).add(side)
    }
@@ -170,11 +170,12 @@ async function fillSingles(rows,values,errors,request=get){
    try{
      const points=JSON.parse(await request('https://mpapi.tcgplayer.com/v2/product/'+id+'/pricepoints'))
      for(const side of sides){
-       const price=points.find(p=>p.printingType===(side==='F'?'Foil':'Normal'))?.marketPrice
-       if(Number.isFinite(price)&&price>0){
+       const point=points.find(p=>p.printingType===(side==='F'?'Foil':'Normal')),price=point?.marketPrice
+       if(values[id+side]==null&&Number.isFinite(price)&&price>0){
          values[id+side]=Math.round(price*100)
          found.push(id+side)
        }
+       if(low&&low[id+side]==null&&Number.isFinite(point?.lowPrice)&&point.lowPrice>0){low[id+side]=Math.round(point.lowPrice*100);foundLow.push(id+side)}
      }
    }catch(e){
      errors.push('Single price '+id+' '+e.message)
@@ -250,13 +251,13 @@ async function update(){
  let {values,low,...catalog}=build(Object.values(drops),products,prices)
  if(catalog.rows.length<500||Object.keys(values).length<3000)throw Error('Incomplete feed')
  let db=read('history.json',{history:[]})
- const directLow=[]
- const direct=await fillSealed(catalog.rows,values,errors,get,low,directLow); console.log(direct.length,"direct sealed prices",errors.slice(0,2)); const singles=errors.some(e=>/Sealed price .*returned (401|403|429)/.test(e))?[]:await fillSingles(catalog.rows,values,errors)
+ const directLow=[],singlesLow=[]
+ const direct=await fillSealed(catalog.rows,values,errors,get,low,directLow); console.log(direct.length,"direct sealed prices",errors.slice(0,2)); const singles=errors.some(e=>/Sealed price .*returned (401|403|429)/.test(e))?[]:await fillSingles(catalog.rows,values,errors,get,low,singlesLow)
  console.log(singles.length,'direct singles prices')
  let time=new Date().toISOString()
  const shipped=await delivered(values,db.history,time)
  if(db.history.at(-1)?.time.slice(0,10)===time.slice(0,10))db.history.pop()
- db.history.push({time,values,low,direct,directLow,singles,shipped})
+ db.history.push({time,values,low,direct,directLow,singles,singlesLow,shipped})
  save('history.json',{...catalog,history:db.history,errors})
  status=count+' new pages · '+errors.length+' import errors'
  }catch(e){status='Update failed · '+e.message;process.exitCode=1}
