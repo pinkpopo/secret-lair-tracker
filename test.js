@@ -64,3 +64,16 @@ async function testSingles(){
  assert.deepEqual(errors,[])
 }
 testSingles().catch(e=>{console.error(e);process.exitCode=1})
+
+async function testOffers(){
+ const {lowest,delivered}=require('./tracker')
+ const item=t=>'<div class="listing-item__details">'+t+'<h3 class="listing-item__condition">Unopened</h3></div>'
+ const title='If Looks Could Kill - Non-Foil Edition'
+ assert.equal(lowest(title+item('$40.01 + $14.99 Shipping')+item('$52.37 + $2.00 Shipping')+item('$54.39 Shipping: Included')),5437)
+ assert.equal(lowest(title+item('$54.37 Shipping: Included')),5437)
+ assert.equal(lowest(title+item('$40.01')),undefined)
+ assert.deepEqual(await delivered({'450532N':5100},[],'2026-12-30',async()=>5437),{})
+ assert.deepEqual(await delivered({},[],'2027-01-07',async()=>undefined),{})
+ assert.equal((await delivered({},[],'2027-01-07',async()=>5000))[450532].cents,5000)
+}
+testOffers().catch(e=>{console.error(e);process.exitCode=1})

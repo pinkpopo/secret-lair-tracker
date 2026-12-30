@@ -140,6 +140,41 @@ async function fillSingles(rows,values,errors,request=get){
  }
  return found
 }
+function lowest(html){
+ if(!/If Looks Could Kill - Non-Foil Edition/i.test(html))return
+ const prices=[]
+ for(const section of html.split(/class="listing-item__details"/).slice(1)){
+   const text=section.split(/class="listing-item__condition"/)[0].replace(/<[^>]*>/g,' ').replace(/&nbsp;|\s+/g,' ').trim()
+   if(!/class="listing-item__condition"[^>]*>[^]*?Unopened/i.test(section.slice(0,section.indexOf('listing-item__condition')+550)))continue
+   const m=text.match(/\$\s*(\d+\.\d\d)\s*(?:\+\s*\$\s*(\d+\.\d\d)\s*Shipping|Shipping:\s*Included)/i)
+   if(m&&+m[1]>0)prices.push(Math.round(+m[1]*100)+Math.round(+(m[2]||0)*100))
+ }
+ if(prices.length)return Math.min(...prices)
+}
+async function delivered(values,history,time,readPage=fetchOfferPage){
+ if(values['450532N']!=null)return {}
+ const date=time.slice(0,10)
+ const cents=await readPage()
+ if(cents){console.log('Fresh delivered low',cents);return {450532:{cents,date}}}
+ // Two verified English unopened offers on Dec 30 UTC: $52.37 + $2 and $54.37 shipped.
+ const last=history.slice().reverse().find(h=>h.shipped?.[450532])?.shipped[450532]||{date:'2026-12-30',cents:5437}
+ console.log('No fresh offer. Last verified',last.date)
+ const age=(Date.parse(date)-Date.parse(last.date))/86400000
+ return age>=0&&age<7?{450532:last}:{}
+}
+async function fetchOfferPage(){
+ // Use the public English listing page on the hosted Linux runner.
+ if(!process.env.GITHUB_ACTIONS)return
+ const dir=fs.mkdtempSync(require('path').join(require('os').tmpdir(),'offer-'))
+ try{
+   const {stdout}=await require('util').promisify(require('child_process').execFile)('google-chrome',
+     ['--headless','--user-data-dir='+dir,'--virtual-time-budget=18000','--dump-dom','https://www.tcgplayer.com/product/450532?Language=English'],
+     {timeout:45000,maxBuffer:8000000})
+   return lowest(stdout)
+ }catch(e){console.log('Public offer page unavailable',e.code)}
+ finally{fs.rmSync(dir,{recursive:true,force:true,maxRetries:2})}
+}
+
 async function update(){
  if(busy)return
  busy=true
@@ -167,14 +202,15 @@ async function update(){
  const direct=await fillSealed(catalog.rows,values,errors); console.log(direct.length,"direct sealed prices",errors.slice(0,2)); const singles=errors.some(e=>/Sealed price .*returned (401|403|429)/.test(e))?[]:await fillSingles(catalog.rows,values,errors)
  console.log(singles.length,'direct singles prices')
  let time=new Date().toISOString()
+ const shipped=await delivered(values,db.history,time)
  if(db.history.at(-1)?.time.slice(0,10)===time.slice(0,10))db.history.pop()
- db.history.push({time,values,direct,singles})
+ db.history.push({time,values,direct,singles,shipped})
  save('history.json',{...catalog,history:db.history,errors})
  status=count+' new pages · '+errors.length+' import errors'
  }catch(e){status='Update failed · '+e.message;process.exitCode=1}
  finally{busy=false;console.log(status)}
 }
-module.exports={build,parse,fillSealed,fillSingles}
+module.exports={lowest,delivered,build,parse,fillSealed,fillSingles}
 if(require.main===module){
  process.chdir(__dirname)
  if(process.argv.includes('--sync'))update()
