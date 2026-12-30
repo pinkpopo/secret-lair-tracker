@@ -22,3 +22,7 @@ Listing names, collector numbers, finish labels and product descriptions are mat
 The tracker stores sealed Market and TCG Low separately, using the TCGCSV marketPrice and lowPrice fields, and eligible direct TCGplayer price points if a price is missing. Neither metric falls back to the other. The singles total always sums each included printing's Market price multiplied by its quantity. Market spread = singles Market total minus sealed Market; Low spread = singles Market total minus sealed TCG Low. Each return divides the spread by its own sealed price. All are gross estimates before fees, shipping, taxes, and bonuses.
 
 Both comparisons appear in the main table and edition history. The comparison selector controls spread sorting, return sorting and positive/negative/missing filters (TCG Low is the default). Dated delivered offers remain separate from both calculations. Missing or invalid prices are not substituted or estimated; older snapshots that lack low data display a dash until a new refresh records the independent Low prices.
+
+## Deployment troubleshooting
+
+If a deployment fails after saving prices to the repository, start a fresh Daily prices and Pages workflow on main instead of rerunning the old workflow. Reruns use their original commit, which may be behind the current price history on main. The previous successful site remains available until the new deployment succeeds. On mobile, the tracker displays labelled price cards rather than the desktop table.
