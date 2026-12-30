@@ -7,23 +7,23 @@
 <nav><input id=q placeholder="Search drops or cards"><select id=filter><option>All editions</option><option>Singles ahead</option><option>Sealed ahead</option><option>Needs review</option></select><select id=finish><option>All finishes</option></select><select id=sort><option>Largest spread</option><option>Newest</option><option>Name</option><option>Highest %</option></select></nav>
 <small id=count></small><div id=scroll><table><thead><tr><th>Drop / edition</th><th>Sealed</th><th>Singles</th><th>Spread</th><th>Return</th></tr></thead><tbody id=list></tbody></table></div>
 <details><summary id=review></summary><div id=queue></div></details>
-<p>USD · TCGplayer Market via TCGCSV · Contents via Mana Value and TCGplayer. Gross spread excludes bonuses, fees, shipping and tax. Verify printings before buying. Select a row for contents and daily history.</p></main>
+<p>USD · TCGplayer Market via TCGCSV. Direct market uses TCGplayer when the feed has no sealed price. Availability is unverified · Contents via Mana Value and TCGplayer. Gross spread excludes bonuses, fees, shipping and tax. Verify printings before buying. Select a row for contents and daily history.</p></main>
 <dialog id=modal><button onclick="modal.close()">×</button><div id=detail></div></dialog>
 <script>
 let db,rows
 const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
 const cash=n=>Number.isFinite(n)?(n<0?'−':'')+'$'+(Math.abs(n)/100).toFixed(2):'—'
 const link=(id,name)=>id?'<a target="_blank" rel="noopener" href="https://www.tcgplayer.com/product/'+Number(id)+'">'+esc(name)+'</a>':esc(name)
-function calc(r,v){
+function calc(r,v,direct=[]){
  let a=v[r.id+'N'],b=r.issues.length?NaN:r.cards.reduce((t,c)=>t+c.qty*v[c.id+c.side],0),g=b-a
  let reason=r.issues.join(', ')
  if(!reason){
    const missing=r.cards.filter(c=>!Number.isFinite(v[c.id+c.side])).reduce((sum,c)=>sum+c.qty,0)
    reason=[!Number.isFinite(a)&&'No sealed price',missing&&('Missing singles prices × '+missing)].filter(Boolean).join(' · ')
  }
- return {...r,a,b,g,p:g/a,reason}
+ return {...r,a,b,g,p:g/a,reason,direct:direct.includes(r.id)}
 }
-function cells(r){return '<td>'+cash(r.a)+'</td><td>'+cash(r.b)+'</td><td class="'+(r.g>0?'up':r.g<0?'down':'')+'">'+cash(r.g)+'</td><td>'+(Number.isFinite(r.p)?(100*r.p).toFixed(1)+'%':'—')+'</td>'}
+function cells(r){return '<td>'+cash(r.a)+(r.direct?'<br><small>Direct market</small>':'')+'</td><td>'+cash(r.b)+'</td><td class="'+(r.g>0?'up':r.g<0?'down':'')+'">'+cash(r.g)+'</td><td>'+(Number.isFinite(r.p)?(100*r.p).toFixed(1)+'%':'—')+'</td>'}
 function draw(){
 let term=q.value.toLowerCase(),i=filter.selectedIndex,j=sort.selectedIndex
 let show=rows.filter(r=>(!finish.selectedIndex||r.finish===finish.value)&&[true,r.g>0,r.g<0,!isFinite(r.g)][i]&&[r.title,...r.cards.map(c=>c.name)].some(n=>n.toLowerCase().includes(term)))
@@ -34,13 +34,13 @@ list.innerHTML=show.map(r=>'<tr data-id="'+r.id+'"><td>'+esc(r.title)+'<br><smal
 list.onclick=e=>{
 let r=rows.find(x=>x.id==e.target.closest('tr')?.dataset.id);if(!r)return
 let v=db.history.at(-1).values; if(r.issues.length)v={}
-detail.innerHTML='<h2>'+link(r.id,r.title)+'</h2><a target="_blank" href="https://www.manavalue.org/secret-lair/'+encodeURIComponent(r.slug)+'?price=sld">View Mana Value ↗</a><p>'+esc(r.reason)+'</p><table><tr><th>Printing</th><th>Qty</th><th>Each</th><th>Total</th></tr>'+r.cards.map(c=>'<tr><td>'+link(c.id,c.name)+'<br><small>'+(c.side==='F'?'Foil':'Nonfoil')+'</small></td><td>'+c.qty+'</td><td>'+cash(v[c.id+c.side])+'</td><td>'+cash(c.qty*v[c.id+c.side])+'</td></tr>').join('')+'</table><h3>Daily history</h3><table><tr><th>UTC</th><th>Sealed</th><th>Singles</th><th>Spread</th><th>Return</th></tr>'+db.history.slice().reverse().map(h=>'<tr><td>'+h.time.slice(0,10)+'</td>'+cells(calc(r,h.values))+'</tr>').join('')+'</table><details><summary>Single price history</summary>'+r.cards.map(c=>'<p>'+esc(c.name)+'<br>'+db.history.map(h=>h.time.slice(0,10)+' '+cash(r.issues.length?NaN:h.values[c.id+c.side])).join(' · ')+'</p>').join('')+'</details><h3>Possible bonuses · excluded</h3><table><tr><th>Card</th><th>Normal</th><th>Foil</th></tr>'+r.bonus.map(c=>'<tr><td>'+link(c.id,c.name)+'<br><small>'+esc(c.kind||'')+'</small></td><td>'+cash(v[c.id+'N'])+'</td><td>'+cash(v[c.id+'F'])+'</td></tr>').join('')+'</table>'
+detail.innerHTML='<h2>'+link(r.id,r.title)+'</h2><a target="_blank" href="https://www.manavalue.org/secret-lair/'+encodeURIComponent(r.slug)+'?price=sld">View Mana Value ↗</a><p>'+esc(r.reason)+'</p><table><tr><th>Printing</th><th>Qty</th><th>Each</th><th>Total</th></tr>'+r.cards.map(c=>'<tr><td>'+link(c.id,c.name)+'<br><small>'+(c.side==='F'?'Foil':'Nonfoil')+'</small></td><td>'+c.qty+'</td><td>'+cash(v[c.id+c.side])+'</td><td>'+cash(c.qty*v[c.id+c.side])+'</td></tr>').join('')+'</table><h3>Daily history</h3><table><tr><th>UTC</th><th>Sealed</th><th>Singles</th><th>Spread</th><th>Return</th></tr>'+db.history.slice().reverse().map(h=>'<tr><td>'+h.time.slice(0,10)+'</td>'+cells(calc(r,h.values,h.direct))+'</tr>').join('')+'</table><details><summary>Single price history</summary>'+r.cards.map(c=>'<p>'+esc(c.name)+'<br>'+db.history.map(h=>h.time.slice(0,10)+' '+cash(r.issues.length?NaN:h.values[c.id+c.side])).join(' · ')+'</p>').join('')+'</details><h3>Possible bonuses · excluded</h3><table><tr><th>Card</th><th>Normal</th><th>Foil</th></tr>'+r.bonus.map(c=>'<tr><td>'+link(c.id,c.name)+'<br><small>'+esc(c.kind||'')+'</small></td><td>'+cash(v[c.id+'N'])+'</td><td>'+cash(v[c.id+'F'])+'</td></tr>').join('')+'</table>'
 modal.showModal()
 }
 async function load(){
 db=window.snapshot||await (await fetch(local?'/data':'./history.json',{cache:'no-store'})).json();if(!db.history)return
 let h=db.history.at(-1)
-rows=db.rows.map(r=>calc(r,h.values))
+rows=db.rows.map(r=>calc(r,h.values,h.direct))
 stats.innerHTML=['Matched editions','Singles ahead','Needs review'].map((t,i)=>'<article><small>'+t+'</small><strong>'+[rows.length,rows.filter(r=>r.g>0).length,rows.filter(r=>!isFinite(r.g)).length][i]+'</strong></article>').join('')
 finish.length=1;for(let f of [...new Set(rows.map(r=>r.finish))].sort())finish.add(new Option(f,f))
 review.textContent=db.pending.length+' unmatched listings · '+db.missing.length+' unmatched drops · '+db.errors.length+' errors'

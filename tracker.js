@@ -93,6 +93,25 @@ async function get(url){
 }
 const root='https://www.manavalue.org/secret-lair',feed='https://tcgcsv.com/tcgplayer/1/2576/'
 let busy=false,status='Ready'
+async function fillSealed(rows,values,errors,request=get){
+ const direct=[]
+ for(const {id} of rows){
+   if(values[id+'N']!=null)continue
+   try{
+     const points=JSON.parse(await request('https://mpapi.tcgplayer.com/v2/product/'+id+'/pricepoints'))
+     const price=points.find(p=>p.printingType==='Normal')?.marketPrice
+     if(Number.isFinite(price)&&price>0){
+       values[id+'N']=Math.round(price*100)
+       direct.push(id)
+     }
+   }catch(e){
+     errors.push('Sealed price '+id+' '+e.message)
+     if(/401|403|429/.test(e.message))break
+   }
+   if(request===get)await new Promise(resolve=>setTimeout(resolve,400))
+ }
+ return direct
+}
 async function update(){
  if(busy)return
  busy=true
@@ -117,15 +136,15 @@ async function update(){
  let {values,...catalog}=build(Object.values(drops),products,prices)
  if(catalog.rows.length<500||Object.keys(values).length<3000)throw Error('Incomplete feed')
  let db=read('history.json',{history:[]})
- let time=new Date().toISOString()
+ const direct=await fillSealed(catalog.rows,values,errors); console.log(direct.length,"direct sealed prices",errors.slice(0,2)); let time=new Date().toISOString()
  if(db.history.at(-1)?.time.slice(0,10)===time.slice(0,10))db.history.pop()
- db.history.push({time,values})
+ db.history.push({time,values,direct})
  save('history.json',{...catalog,history:db.history,errors})
  status=count+' new pages · '+errors.length+' import errors'
  }catch(e){status='Update failed · '+e.message;process.exitCode=1}
  finally{busy=false;console.log(status)}
 }
-module.exports={build,parse}
+module.exports={build,parse,fillSealed}
 if(require.main===module){
  process.chdir(__dirname)
  if(process.argv.includes('--sync'))update()

@@ -38,3 +38,15 @@ assert.equal(edition(624746).filter(c=>c.side==='N').length,5)
 assert(edition(253836).every(c=>c.side==='N'))
 assert.equal(edition(205230).find(c=>c.id===205262).qty,2)
 assert.deepEqual(edition(632017).map(c=>c.id),[629985,629990,629993,629994,629999])
+
+async function testSealed(){
+ const values={'1N':200},errors=[]
+ const direct=await require('./tracker').fillSealed([{id:1},{id:2},{id:3}],values,errors,async url=>{
+   assert(!url.includes('/product/1/'))
+   return JSON.stringify([{printingType:'Foil',marketPrice:120},{printingType:'Normal',marketPrice:url.includes('/2/')?94.88:null,listedMedianPrice:null}])
+ })
+ assert.deepEqual(values,{'1N':200,'2N':9488})
+ assert.deepEqual(direct,[2])
+ assert.deepEqual(errors,[])
+}
+testSealed().catch(e=>{console.error(e);process.exitCode=1})
