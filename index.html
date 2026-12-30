@@ -9,6 +9,12 @@
 #cardPreview{position:fixed;z-index:20;pointer-events:none;display:grid;place-items:center;background:#10141b;border:1px solid #47536b;border-radius:12px;box-shadow:0 12px 32px #000a;overflow:hidden;color:#abb7cb;font-size:13px;text-align:center}#cardPreview[hidden]{display:none}#cardPreview img[hidden]{display:none}#cardPreview img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#10141b;border-radius:11px}
 @media(max-width:600px){.cardIdentity{gap:7px}.cardThumb{width:36px;height:51px;flex-basis:36px}#cardPrices td:first-child,#bonusPrices td:first-child{min-width:155px}}
 
+/* Keep card price headings visible while scrolling the edition dialog. */
+#cardPrices{border-collapse:separate;border-spacing:0}#cardPrices thead th{position:sticky;top:0;z-index:2;background:#19202d;box-shadow:0 1px 0 #303a4c}
+.cardFilters{display:flex;align-items:center;flex-wrap:wrap;gap:8px 16px;margin:12px 0}.cardFilters label{display:flex;align-items:center;flex-wrap:wrap;gap:8px}.cardFilters select{max-width:100%;padding:8px 12px}.cardFilters small{margin-left:auto}#cardPriceScroll:focus-visible{outline:2px solid #73e4bd;outline-offset:2px}
+/* The small-screen card table scrolls in both axes inside its own region. */
+@media(max-width:1020px){#cardPriceScroll{max-height:65dvh;overflow:auto;overscroll-behavior:contain;position:relative;z-index:0}dialog #cardPrices{display:table;overflow:visible;max-width:none;min-width:680px}#modal > button{z-index:3}}
+
 /* Sticky table headings follow the page scroll, not an inner scroll container. */
 @media(min-width:1021px){
 #scroll{overflow:visible}
@@ -102,13 +108,16 @@ function cardIdentity(c,subtitle){
  const thumb=valid?'<button type="button" class="cardThumb" data-preview-id="'+id+'" aria-label="Preview '+esc(c.name).replaceAll('"','&quot;')+'">No<br>image'+image+'</button>':'<span class="cardThumb" aria-hidden="true">No<br>image</span>'
  return '<div class="cardIdentity">'+thumb+'<span class="cardIdentityText">'+link(valid?id:null,c.name)+'<br><small>'+esc(subtitle||'')+'</small></span></div>'
 }
-function cardPriceRows(r,h,key,direction=-1){
- const cards=cardPrices(r,h)
+function cardTreatment(r,c){return r.kind==='ev'?(c.treatment||'Unknown treatment'):(c.side==='F'?'Foil':'Nonfoil')}
+function cardPriceRows(r,h,key,direction=-1,treatment=''){
+ const cards=cardPrices(r,h).filter(c=>!treatment||cardTreatment(r,c)===treatment)
  if(key)cards.sort((a,b)=>comparePrice(a,b,key,direction))
- return cards.map(c=>'<tr data-printing="'+c.id+c.side+'"><td>'+cardIdentity(c,r.kind==='ev'?c.treatment:(c.side==='F'?'Foil':'Nonfoil'))+'</td><td>'+(r.kind==='ev'?c.qty.toFixed(4):c.qty)+'</td><td>'+cash(c.marketEach)+(h.singles?.includes(c.id+c.side)?'<br><small>Direct market</small>':'')+'</td><td>'+cash(c.lowEach)+(h.singlesLow?.includes(c.id+c.side)?'<br><small>Direct low</small>':'')+'</td><td>'+cash(c.marketTotal)+'</td><td>'+cash(c.lowTotal)+'</td></tr>').join('')
+ return cards.map(c=>'<tr data-printing="'+c.id+c.side+'"><td>'+cardIdentity(c,cardTreatment(r,c))+'</td><td>'+(r.kind==='ev'?c.qty.toFixed(4):c.qty)+'</td><td>'+cash(c.marketEach)+(h.singles?.includes(c.id+c.side)?'<br><small>Direct market</small>':'')+'</td><td>'+cash(c.lowEach)+(h.singlesLow?.includes(c.id+c.side)?'<br><small>Direct low</small>':'')+'</td><td>'+cash(c.marketTotal)+'</td><td>'+cash(c.lowTotal)+'</td></tr>').join('')
 }
+function treatmentOptions(r){return [...new Set(r.cards.map(c=>cardTreatment(r,c)))].sort((a,b)=>a.localeCompare(b))}
 function cardPriceTable(r,h){
- return '<table id="cardPrices"><thead><tr><th scope="col">Printing</th><th scope="col">'+(r.kind==='ev'?'Expected copies':'Qty')+'</th>'+cardPriceColumns(r).map(([key,label])=>'<th scope="col" aria-sort="none"><button type="button" class="priceSort" data-card-sort="'+key+'" aria-pressed="false" aria-label="Sort '+label+' high to low">'+label+' ↕</button></th>').join('')+'</tr></thead><tbody>'+cardPriceRows(r,h)+'</tbody></table>'
+ const options=treatmentOptions(r)
+ return '<div class="cardFilters"><label>Printing treatment <select id="cardTypeFilter" aria-label="Filter card treatment"><option value="">All treatments</option>'+options.map(t=>'<option value="'+esc(t).replaceAll('"','&quot;')+'">'+esc(t)+'</option>').join('')+'</select></label><small id="cardPriceCount" aria-live="polite">'+r.cards.length+' of '+r.cards.length+' printings</small></div><div id="cardPriceScroll" role="region" aria-label="Included cards and prices" tabindex="0"><table id="cardPrices"><thead><tr><th scope="col">Printing</th><th scope="col">'+(r.kind==='ev'?'Expected copies':'Qty')+'</th>'+cardPriceColumns(r).map(([key,label])=>'<th scope="col" aria-sort="none"><button type="button" class="priceSort" data-card-sort="'+key+'" aria-pressed="false" aria-label="Sort '+label+' high to low">'+label+' ↕</button></th>').join('')+'</tr></thead><tbody>'+cardPriceRows(r,h)+'</tbody></table></div>'
 }
 // Share one viewport-positioned preview for all printings; request a large image only on demand.
 let activePreview=null
@@ -145,9 +154,22 @@ detail.onfocusin=e=>{if(e.target.dataset?.previewId&&!activePreview?.pinned)show
 detail.onfocusout=e=>{if(activePreview&&!activePreview.pinned&&e.target===activePreview.thumb)hideCardPreview()}
 modal.onpointerdown=e=>{if(activePreview?.pinned&&!e.target.closest('button[data-preview-id]'))hideCardPreview()}
 modal.onscroll=hideCardPreview
+modal.addEventListener?.('scroll',hideCardPreview,true)
 modal.onclose=hideCardPreview
 modal.onkeydown=e=>{if(e.key==='Escape'&&activePreview){e.preventDefault();hideCardPreview()}}
 window.onresize=hideCardPreview
+function drawDetailCards(){
+ const {r,h,key,direction,treatment}=detailSort
+ hideCardPreview()
+ detail.querySelector('#cardPrices tbody').innerHTML=cardPriceRows(r,h,key,direction,treatment)
+ const count=r.cards.filter(c=>!treatment||cardTreatment(r,c)===treatment).length
+ detail.querySelector('#cardPriceCount').textContent=count+' of '+r.cards.length+' printings'
+}
+detail.onchange=e=>{
+ if(e.target.id!=='cardTypeFilter'||!detailSort)return
+ detailSort.treatment=e.target.value
+ drawDetailCards()
+}
 detail.onclick=e=>{
  const thumb=e.target.closest('button[data-preview-id]')
  if(thumb?.dataset.previewId){
@@ -161,9 +183,8 @@ detail.onclick=e=>{
  detailSort.direction=detailSort.key===key&&detailSort.direction===-1?1:-1
  detailSort.key=key
  const {direction}=detailSort
- hideCardPreview()
  // Only replace the card table body, preserving header focus, dialog scroll and daily history.
- detail.querySelector('#cardPrices tbody').innerHTML=cardPriceRows(r,h,key,direction)
+ drawDetailCards()
  for(const [col,label] of cardPriceColumns(r)){
   const b=detail.querySelector('[data-card-sort="'+col+'"]'),active=col===key,asc=direction===1
   b.closest('th').setAttribute('aria-sort',active?(asc?'ascending':'descending'):'none')
@@ -176,7 +197,7 @@ list.onclick=e=>{
 let r=rows.find(x=>x.id==e.target.closest('tr')?.dataset.id);if(!r)return
 let h=db.history.at(-1),v=r.issues.length?{}:h.values,w=r.issues.length?{}:(h.low||{})
 hideCardPreview()
-detailSort={r,h,key:null,direction:-1}
+detailSort={r,h,key:null,direction:-1,treatment:''}
 detail.innerHTML='<h2>'+link(r.id,r.title)+'</h2><a target="_blank" href="https://www.manavalue.org/secret-lair/'+encodeURIComponent(r.slug)+'?price=sld">View Mana Value ↗</a><p>'+esc(r.reason)+'</p>'+(r.kind==='ev'?'<p>Seven randomized cards. EV weights rarity and treatment using published pack odds and assumes equal likelihood within each rarity. No individual card or return is guaranteed. Possible bonuses excluded.</p>':'')+cardPriceTable(r,h)+'<h3>Daily history</h3><table><tr><th>UTC</th><th>Sealed Market</th><th>Sealed TCG Low</th><th>Singles Market / EV</th><th>Singles TCG Low / EV</th>'+comparisonLabels().map(label=>'<th>'+label+'</th>').join('')+'</tr>'+db.history.slice().reverse().map(h=>'<tr><td>'+h.time.slice(0,10)+'</td>'+cells(calc(r,h.values,h.direct,h.shipped,h.low,h.directLow))+'</tr>').join('')+'</table><details><summary>Single price history</summary>'+r.cards.map(c=>'<p>'+esc(c.name)+'<br>'+db.history.map(h=>h.time.slice(0,10)+' Market '+cash(r.issues.length?NaN:h.values[c.id+c.side])+' / Low '+cash(r.issues.length?NaN:h.low?.[c.id+c.side])).join(' · ')+'</p>').join('')+'</details><h3>Possible bonuses · excluded</h3><table id="bonusPrices"><tr><th>Card</th><th>Normal Market</th><th>Normal Low</th><th>Foil Market</th><th>Foil Low</th></tr>'+r.bonus.map(c=>'<tr><td>'+cardIdentity(c,c.kind)+'</td><td>'+cash(v[c.id+'N'])+'</td><td>'+cash(w[c.id+'N'])+'</td><td>'+cash(v[c.id+'F'])+'</td><td>'+cash(w[c.id+'F'])+'</td></tr>').join('')+'</table>'
 modal.showModal()
 }

@@ -42,3 +42,7 @@ In an expanded edition, click Market each, Low each, Market total or Low total (
 In an expanded edition, the included and bonus printings display lazily loaded thumbnails from the TCGplayer product image CDN. Artwork is matched by product ID; unavailable images show a placeholder. No new price feed or API credentials are needed.
 
 Hover over a card thumbnail or name to view a larger card image. Click/tap a thumbnail to pin a centered preview; click it again, tap outside, scroll or press Escape to dismiss. Larger images load only when requested, with the thumbnail as a fallback.
+
+The included-card price headings (with clickable sorts) remain visible while scrolling the desktop edition dialog. On smaller screens, the included-card table has a bounded two-axis scroll region with the same sticky headings.
+
+Use the Printing treatment filter inside an edition to isolate any available treatment (e.g. Photocopy, Photocopy negative, Color banding) or finish. It filters the visible included printings only, preserves price sort direction, and does not recalculate the overall edition EV or spreads.
