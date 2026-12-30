@@ -70,7 +70,7 @@ function build(drops,products,prices){
 }
 const http=require('http')
 async function get(url){
- let r=await fetch(url,{signal:AbortSignal.timeout(45000)})
+ let r=await fetch(url,{headers:{'User-Agent':'SecretLairTracker/1.0.0 (+https://github.com/pinkpopo/secret-lair-tracker)'},signal:AbortSignal.timeout(45000)})
  if(!r.ok)throw Error(url+' returned '+r.status)
  return r.text()
 }
@@ -96,7 +96,7 @@ async function update(){
  }
  }catch(e){errors.push(e.message)}
  status='Refreshing market prices'
- let [products,prices]=await Promise.all(['products','prices'].map(async k=>JSON.parse(await get(feed+k)).results))
+ let products=JSON.parse(await get(feed+'products')).results; await new Promise(r=>setTimeout(r,400)); let prices=JSON.parse(await get(feed+'prices')).results
  let {values,...catalog}=build(Object.values(drops),products,prices)
  if(catalog.rows.length<500||Object.keys(values).length<3000)throw Error('Incomplete feed')
  let db=read('history.json',{history:[]})
@@ -121,4 +121,5 @@ if(require.main===module){
  send('text/html; charset=utf-8',fs.readFileSync('index.html'))
  }).listen(4387,'127.0.0.1',()=>console.log('Open http://127.0.0.1:4387'))
 }
+
 
