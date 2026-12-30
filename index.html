@@ -16,7 +16,12 @@ const cash=n=>Number.isFinite(n)?(n<0?'−':'')+'$'+(Math.abs(n)/100).toFixed(2)
 const link=(id,name)=>id?'<a target="_blank" rel="noopener" href="https://www.tcgplayer.com/product/'+Number(id)+'">'+esc(name)+'</a>':esc(name)
 function calc(r,v){
  let a=v[r.id+'N'],b=r.issues.length?NaN:r.cards.reduce((t,c)=>t+c.qty*v[c.id+c.side],0),g=b-a
- return {...r,a,b,g,p:g/a}
+ let reason=r.issues.join(', ')
+ if(!reason){
+   const missing=r.cards.filter(c=>!Number.isFinite(v[c.id+c.side])).reduce((sum,c)=>sum+c.qty,0)
+   reason=[!Number.isFinite(a)&&'No sealed price',missing&&('Missing singles prices × '+missing)].filter(Boolean).join(' · ')
+ }
+ return {...r,a,b,g,p:g/a,reason}
 }
 function cells(r){return '<td>'+cash(r.a)+'</td><td>'+cash(r.b)+'</td><td class="'+(r.g>0?'up':r.g<0?'down':'')+'">'+cash(r.g)+'</td><td>'+(Number.isFinite(r.p)?(100*r.p).toFixed(1)+'%':'—')+'</td>'}
 function draw(){
@@ -24,12 +29,12 @@ let term=q.value.toLowerCase(),i=filter.selectedIndex,j=sort.selectedIndex
 let show=rows.filter(r=>(!finish.selectedIndex||r.finish===finish.value)&&[true,r.g>0,r.g<0,!isFinite(r.g)][i]&&[r.title,...r.cards.map(c=>c.name)].some(n=>n.toLowerCase().includes(term)))
 show.sort((a,b)=>j===1?String(b.date).localeCompare(String(a.date)):j===2?a.title.localeCompare(b.title):Number(isFinite(b.g))-Number(isFinite(a.g))||(j?b.p-a.p:b.g-a.g))
 count.textContent=show.length+' editions'
-list.innerHTML=show.map(r=>'<tr data-id="'+r.id+'"><td>'+esc(r.title)+'<br><small>'+esc(r.issues.join(', ')||(!isFinite(r.g)?'Missing price':r.date||''))+'</small></td>'+cells(r)+'</tr>').join('')
+list.innerHTML=show.map(r=>'<tr data-id="'+r.id+'"><td>'+esc(r.title)+'<br><small>'+esc(r.reason||r.date||'')+'</small></td>'+cells(r)+'</tr>').join('')
 }
 list.onclick=e=>{
 let r=rows.find(x=>x.id==e.target.closest('tr')?.dataset.id);if(!r)return
-let v=db.history.at(-1).values
-detail.innerHTML='<h2>'+link(r.id,r.title)+'</h2><a target="_blank" href="https://www.manavalue.org/secret-lair/'+encodeURIComponent(r.slug)+'?price=sld">View Mana Value ↗</a><p>'+esc(r.issues.join(' · '))+'</p><table><tr><th>Printing</th><th>Qty</th><th>Each</th><th>Total</th></tr>'+r.cards.map(c=>'<tr><td>'+link(c.id,c.name)+'</td><td>'+c.qty+'</td><td>'+cash(v[c.id+c.side])+'</td><td>'+cash(c.qty*v[c.id+c.side])+'</td></tr>').join('')+'</table><h3>Daily history</h3><table><tr><th>UTC</th><th>Sealed</th><th>Singles</th><th>Spread</th><th>Return</th></tr>'+db.history.slice().reverse().map(h=>'<tr><td>'+h.time.slice(0,10)+'</td>'+cells(calc(r,h.values))+'</tr>').join('')+'</table><details><summary>Single price history</summary>'+r.cards.map(c=>'<p>'+esc(c.name)+'<br>'+db.history.map(h=>h.time.slice(0,10)+' '+cash(h.values[c.id+c.side])).join(' · ')+'</p>').join('')+'</details><h3>Possible bonuses · excluded</h3><table><tr><th>Card</th><th>Normal</th><th>Foil</th></tr>'+r.bonus.map(c=>'<tr><td>'+link(c.id,c.name)+'<br><small>'+esc(c.kind||'')+'</small></td><td>'+cash(v[c.id+'N'])+'</td><td>'+cash(v[c.id+'F'])+'</td></tr>').join('')+'</table>'
+let v=db.history.at(-1).values; if(r.issues.length)v={}
+detail.innerHTML='<h2>'+link(r.id,r.title)+'</h2><a target="_blank" href="https://www.manavalue.org/secret-lair/'+encodeURIComponent(r.slug)+'?price=sld">View Mana Value ↗</a><p>'+esc(r.reason)+'</p><table><tr><th>Printing</th><th>Qty</th><th>Each</th><th>Total</th></tr>'+r.cards.map(c=>'<tr><td>'+link(c.id,c.name)+'<br><small>'+(c.side==='F'?'Foil':'Nonfoil')+'</small></td><td>'+c.qty+'</td><td>'+cash(v[c.id+c.side])+'</td><td>'+cash(c.qty*v[c.id+c.side])+'</td></tr>').join('')+'</table><h3>Daily history</h3><table><tr><th>UTC</th><th>Sealed</th><th>Singles</th><th>Spread</th><th>Return</th></tr>'+db.history.slice().reverse().map(h=>'<tr><td>'+h.time.slice(0,10)+'</td>'+cells(calc(r,h.values))+'</tr>').join('')+'</table><details><summary>Single price history</summary>'+r.cards.map(c=>'<p>'+esc(c.name)+'<br>'+db.history.map(h=>h.time.slice(0,10)+' '+cash(r.issues.length?NaN:h.values[c.id+c.side])).join(' · ')+'</p>').join('')+'</details><h3>Possible bonuses · excluded</h3><table><tr><th>Card</th><th>Normal</th><th>Foil</th></tr>'+r.bonus.map(c=>'<tr><td>'+link(c.id,c.name)+'<br><small>'+esc(c.kind||'')+'</small></td><td>'+cash(v[c.id+'N'])+'</td><td>'+cash(v[c.id+'F'])+'</td></tr>').join('')+'</table>'
 modal.showModal()
 }
 async function load(){

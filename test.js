@@ -23,3 +23,18 @@ setImmediate(()=>{
  ctx.filter.selectedIndex=3;ctx.draw()
  console.log(ctx.count.textContent,'need review')
 })
+
+const reviewed=require('./reviewed.json')
+for(const [id,record] of Object.entries(reviewed)){
+ const row=db.rows.find(x=>x.id===Number(id))
+ assert(row && row.slug===record.slug && !row.issues.length,'Recheck edition '+id)
+ const keys=row.cards.flatMap(c=>Array(c.qty).fill(c.id+c.side))
+ assert.deepEqual(keys.sort(),record.cards.slice().sort())
+}
+const edition=id=>db.rows.find(x=>x.id===id).cards
+assert.equal(edition(501849).reduce((n,c)=>n+c.qty,0),10)
+assert.equal(edition(561459).length,10)
+assert.equal(edition(624746).filter(c=>c.side==='N').length,5)
+assert(edition(253836).every(c=>c.side==='N'))
+assert.equal(edition(205230).find(c=>c.id===205262).qty,2)
+assert.deepEqual(edition(632017).map(c=>c.id),[629985,629990,629993,629994,629999])

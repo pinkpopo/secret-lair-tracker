@@ -22,6 +22,7 @@ const save=(file,x)=>{fs.writeFileSync(file+'.tmp',JSON.stringify(x));fs.renameS
 const norm=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/secret lair x |secret lair drop: |[™®]/g,'').replace(/&/g,'and').replace(/[^a-z0-9]/g,'')
 const number=p=>p?.extendedData.find(x=>x.name==='Number')?.value
 function build(drops,products,prices){
+ const reviewed=require('./reviewed.json')
  const byId=new Map(products.map(p=>[p.productId,p])),groups={},values={}
  for(let p of products)if(number(p)) (groups[number(p)]??=[]).push(p)
  for(let p of prices)if(Number.isFinite(p.marketPrice))values[p.productId+(p.subTypeName==='Normal'?'N':'F')]=Math.round(p.marketPrice*100)
@@ -63,6 +64,22 @@ function build(drops,products,prices){
  })
  if(lines.some((l,j)=>!taken.has(j)&&!l[1].includes('token')&&!l[1].includes('bonus')))issues.add('Check contents')
  if(!lines.length)issues.add('No itemized count')
+ // Reviewed records list one TCGplayer key per physical card, including mixed finishes.
+ const record=reviewed[p.productId]
+ if(record){
+   if(record.slug!==d.slug||record.cards.length!==d.cards.length||record.cards.some(k=>!byId.has(Number(k.slice(0,-1))))){
+     issues.add('Reviewed contents changed')
+   }else{
+     finish=record.finish
+     cards=[...new Set(record.cards)].map(k=>{
+       const id=Number(k.slice(0,-1)),side=k.at(-1)
+       return {id,side,name:byId.get(id).name,qty:record.cards.filter(x=>x===k).length}
+     })
+     issues.clear()
+   }
+ }
+ if(p.productId===258492)issues=new Set(['Mixed-finish Commander deck requires separate pricing'])
+ if(issues.has('Verify language'))issues=new Set(['No language-specific prices'])
  used.add(d.slug)
  rows.push({id:p.productId,title,finish,slug:d.slug,date:d.date,cards,bonus:d.bonus,issues:[...issues]})
  }

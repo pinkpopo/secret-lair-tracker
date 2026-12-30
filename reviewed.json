@@ -1,0 +1,832 @@
+{
+  "205224": {
+    "slug": "bitterblossom-dreams",
+    "finish": "Non-Foil Edition",
+    "cards": [
+      "205237N",
+      "205238N",
+      "205239N",
+      "205240N",
+      "205242N"
+    ]
+  },
+  "205225": {
+    "slug": "eldraine-wonderland",
+    "finish": "Traditional Foil Edition",
+    "cards": [
+      "205243F",
+      "205244F",
+      "205245F",
+      "205246F",
+      "205241F"
+    ]
+  },
+  "205226": {
+    "slug": "restless-in-peace",
+    "finish": "Non-Foil Edition",
+    "cards": [
+      "205247N",
+      "205248N",
+      "205249N"
+    ]
+  },
+  "205227": {
+    "slug": "seeing-visions",
+    "finish": "Traditional Foil Version",
+    "cards": [
+      "205250F",
+      "205251F",
+      "205252F",
+      "205253F"
+    ]
+  },
+  "205228": {
+    "slug": "explosion-sounds",
+    "finish": "Non-Foil Edition",
+    "cards": [
+      "205298N",
+      "205299N",
+      "205302N",
+      "205303N",
+      "205304N"
+    ]
+  },
+  "205229": {
+    "slug": "kaleidoscope-killers",
+    "finish": "Traditional Foil Edition",
+    "cards": [
+      "205254F",
+      "205255F",
+      "205256F"
+    ]
+  },
+  "205230": {
+    "slug": "omg-kitties",
+    "finish": "Traditional Foil Edition",
+    "cards": [
+      "205257F",
+      "205258F",
+      "205259F",
+      "205260F",
+      "205261F",
+      "205262N",
+      "205262N"
+    ]
+  },
+  "209380": {
+    "slug": "theros-stargazing-volume-iv",
+    "finish": "Traditional Foil Edition",
+    "cards": [
+      "209393F",
+      "209387F",
+      "209399F"
+    ]
+  },
+  "209381": {
+    "slug": "theros-stargazing-volume-iii",
+    "finish": "Traditional Foil Edition",
+    "cards": [
+      "209391F",
+      "209392F",
+      "209386F"
+    ]
+  },
+  "209382": {
+    "slug": "theros-stargazing-volume-ii",
+    "finish": "Traditional Foil Edition",
+    "cards": [
+      "209394F",
+      "209389F",
+      "209385F"
+    ]
+  },
+  "209383": {
+    "slug": "theros-stargazing-volume-i",
+    "finish": "Traditional Foil Edition",
+    "cards": [
+      "209395F",
+      "209398F",
+      "209396F"
+    ]
+  },
+  "210001": {
+    "slug": "thalia-beyond-the-helvault",
+    "finish": "Traditional Foil Edition",
+    "cards": [
+      "209997F",
+      "209998F",
+      "209999F",
+      "210000F"
+    ]
+  },
+  "214910": {
+    "slug": "mountain-go",
+    "finish": "Traditional Foil Edition",
+    "cards": [
+      "214899F",
+      "214901F",
+      "214900F",
+      "214898F"
+    ]
+  },
+  "221984": {
+    "slug": "happy-yargle-day",
+    "finish": "Non-Foil Edition",
+    "cards": [
+      "221986N",
+      "221987N",
+      "221988N",
+      "221989N",
+      "221990N"
+    ]
+  },
+  "221985": {
+    "slug": "happy-yargle-day",
+    "finish": "Traditional Foil Edition",
+    "cards": [
+      "221986F",
+      "221987F",
+      "221988F",
+      "221989F",
+      "221990F"
+    ]
+  },
+  "223086": {
+    "slug": "april-fools",
+    "finish": "Traditional Foil Edition",
+    "cards": [
+      "223083F",
+      "223084F",
+      "223085F"
+    ]
+  },
+  "224141": {
+    "slug": "the-walking-dead",
+    "finish": "Traditional Foil Edition",
+    "cards": [
+      "224287F",
+      "224142F",
+      "224143F",
+      "224144F",
+      "224145F",
+      "224148F",
+      "224147F",
+      "224149F",
+      "224342F",
+      "224343F",
+      "224146F"
+    ]
+  },
+  "228716": {
+    "slug": "happy-little-gathering",
+    "finish": "Non-Foil Edition",
+    "cards": [
+      "228732N",
+      "228733N",
+      "228734N",
+      "228735N",
+      "228729N",
+      "228730N",
+      "228736N",
+      "228737N",
+      "228738N",
+      "228739N"
+    ]
+  },
+  "228717": {
+    "slug": "happy-little-gathering",
+    "finish": "Traditional Foil Edition",
+    "cards": [
+      "228732F",
+      "228733F",
+      "228734F",
+      "228735F",
+      "228729F",
+      "228730F",
+      "228736F",
+      "228737F",
+      "228738F",
+      "228739F"
+    ]
+  },
+  "232573": {
+    "slug": "black-is-magic",
+    "finish": "Traditional Foil Edition",
+    "cards": [
+      "232565F",
+      "232568F",
+      "232570F",
+      "232571F",
+      "232572F",
+      "232788F",
+      "232790F"
+    ]
+  },
+  "232574": {
+    "slug": "black-is-magic",
+    "finish": "Non-Foil Edition",
+    "cards": [
+      "232565N",
+      "232568N",
+      "232570N",
+      "232571N",
+      "232572N",
+      "232788N",
+      "232790N"
+    ]
+  },
+  "232596": {
+    "slug": "faerie-faerie-faerie-rad",
+    "finish": "Traditional Foil Edition",
+    "cards": [
+      "232575F",
+      "232576F",
+      "232577F",
+      "232578F"
+    ]
+  },
+  "242347": {
+    "slug": "mothers-day-2021",
+    "finish": "Traditional Foil Edition",
+    "cards": [
+      "242397F",
+      "242398F",
+      "242399F",
+      "242400F"
+    ]
+  },
+  "242348": {
+    "slug": "mothers-day-2021",
+    "finish": "Non-Foil Edition",
+    "cards": [
+      "242397N",
+      "242398N",
+      "242399N",
+      "242400N"
+    ]
+  },
+  "251744": {
+    "slug": "stranger-things",
+    "finish": "Traditional Foil Edition",
+    "cards": [
+      "251735F",
+      "251737F",
+      "251738F",
+      "251739F",
+      "251742F",
+      "251743F",
+      "251745F",
+      "251746F",
+      "251748F"
+    ]
+  },
+  "251747": {
+    "slug": "stranger-things",
+    "finish": "Non-Foil Edition",
+    "cards": [
+      "251735N",
+      "251737N",
+      "251738N",
+      "251739N",
+      "251742N",
+      "251743N",
+      "251745N",
+      "251746N",
+      "251748N"
+    ]
+  },
+  "253836": {
+    "slug": "extra-life-2021",
+    "finish": "Non-Foil Edition",
+    "cards": [
+      "253834N",
+      "253833N",
+      "253830N",
+      "253829N",
+      "253832N",
+      "253831N"
+    ]
+  },
+  "256445": {
+    "slug": "mschf",
+    "finish": "Foil Edition",
+    "cards": [
+      "256409F",
+      "256410F",
+      "256424F",
+      "256427F",
+      "256440F"
+    ]
+  },
+  "258400": {
+    "slug": "arcane",
+    "finish": "Traditional Foil Edition",
+    "cards": [
+      "259279F",
+      "259290F",
+      "259299F",
+      "259287F",
+      "259284F",
+      "259271F",
+      "259275F"
+    ]
+  },
+  "258401": {
+    "slug": "arcane",
+    "finish": "Non-Foil Edition",
+    "cards": [
+      "259279N",
+      "259290N",
+      "259299N",
+      "259287N",
+      "259284N",
+      "259271N",
+      "259275N"
+    ]
+  },
+  "258403": {
+    "slug": "arcane-lands",
+    "finish": "Non-Foil Edition",
+    "cards": [
+      "259265N",
+      "259267N",
+      "259264N",
+      "259263N",
+      "259269N"
+    ]
+  },
+  "258404": {
+    "slug": "arcane-lands",
+    "finish": "Traditional Foil Edition",
+    "cards": [
+      "259265F",
+      "259267F",
+      "259264F",
+      "259263F",
+      "259269F"
+    ]
+  },
+  "258454": {
+    "slug": "the-dracula-lands",
+    "finish": "Non-Foil Edition",
+    "cards": [
+      "259255N",
+      "259251N",
+      "259253N",
+      "259249N",
+      "259246N"
+    ]
+  },
+  "258456": {
+    "slug": "the-dracula-lands",
+    "finish": "Traditional Foil Edition",
+    "cards": [
+      "259255F",
+      "259251F",
+      "259253F",
+      "259249F",
+      "259246F"
+    ]
+  },
+  "258484": {
+    "slug": "crocodile-jacksons-monstrous-menagerie",
+    "finish": "Foil Etched Edition",
+    "cards": [
+      "259226F",
+      "259225F",
+      "259224F",
+      "259222F",
+      "259223F"
+    ]
+  },
+  "258488": {
+    "slug": "far-out-man",
+    "finish": "Traditional Foil Edition",
+    "cards": [
+      "259210F",
+      "259207F",
+      "259208F",
+      "259209F",
+      "259211F"
+    ]
+  },
+  "258489": {
+    "slug": "pixelsnowlands-jpg",
+    "finish": "Non-Foil Edition",
+    "cards": [
+      "259200N",
+      "259198N",
+      "259199N",
+      "259201N",
+      "259197N"
+    ]
+  },
+  "258490": {
+    "slug": "pixelsnowlands-jpg",
+    "finish": "Traditional Foil Edition",
+    "cards": [
+      "259200F",
+      "259198F",
+      "259199F",
+      "259201F",
+      "259197F"
+    ]
+  },
+  "258491": {
+    "slug": "pixelsnowlands-jpg",
+    "finish": "Foil Etched Edition",
+    "cards": [
+      "259202F",
+      "259203F",
+      "259204F",
+      "259205F",
+      "259206F"
+    ]
+  },
+  "267781": {
+    "slug": "street-fighter",
+    "finish": "Non-Foil Edition",
+    "cards": [
+      "267788N",
+      "267796N",
+      "267805N",
+      "267826N",
+      "267829N",
+      "267830N",
+      "267831N",
+      "267833N"
+    ]
+  },
+  "267782": {
+    "slug": "street-fighter",
+    "finish": "Traditional Foil Edition",
+    "cards": [
+      "267788F",
+      "267796F",
+      "267805F",
+      "267826F",
+      "267829F",
+      "267830F",
+      "267831F",
+      "267833F"
+    ]
+  },
+  "275788": {
+    "slug": "here-be-dragons",
+    "finish": "Foil",
+    "cards": [
+      "275796F",
+      "275795F",
+      "275791F",
+      "275792F",
+      "275789F",
+      "275790F",
+      "275797F"
+    ]
+  },
+  "275804": {
+    "slug": "the-tokyo-lands",
+    "finish": "Etched Foil Edition",
+    "cards": [
+      "478001F",
+      "477998F",
+      "478004F",
+      "477999F",
+      "477996F"
+    ]
+  },
+  "282293": {
+    "slug": "lil-giri-saves-the-day",
+    "finish": "Traditional Foil Edition",
+    "cards": [
+      "282294F",
+      "282295F",
+      "282296F",
+      "282297F",
+      "282298F"
+    ]
+  },
+  "480464": {
+    "slug": "the-90s-binder-experience",
+    "finish": "Traditional Foil Edition",
+    "cards": [
+      "480510F",
+      "480513F",
+      "480516F",
+      "480518F",
+      "480523F"
+    ]
+  },
+  "480465": {
+    "slug": "the-90s-binder-experience",
+    "finish": "Non-Foil Edition",
+    "cards": [
+      "480510N",
+      "480513N",
+      "480516N",
+      "480518N",
+      "480523N"
+    ]
+  },
+  "490199": {
+    "slug": "dungeons-dragons-honor-among-thieves",
+    "finish": "Non-Foil Edition",
+    "cards": [
+      "490210N",
+      "490219N",
+      "490220N",
+      "490221N",
+      "490223N",
+      "490222N"
+    ]
+  },
+  "490200": {
+    "slug": "dungeons-dragons-honor-among-thieves",
+    "finish": "Traditional Foil Edition",
+    "cards": [
+      "490210F",
+      "490219F",
+      "490220F",
+      "490221F",
+      "490223F",
+      "490222F"
+    ]
+  },
+  "501841": {
+    "slug": "goblin-squabblin",
+    "finish": "Non-Foil Edition",
+    "cards": [
+      "501908N",
+      "501913N",
+      "501920N",
+      "501922N",
+      "501928N"
+    ]
+  },
+  "501849": {
+    "slug": "featuring-the-mountain-goats",
+    "finish": "Traditional Foil Edition",
+    "cards": [
+      "501934F",
+      "501935F",
+      "501936F",
+      "501937F",
+      "501938F",
+      "501939F",
+      "501940F",
+      "501941F",
+      "501942F",
+      "501943F"
+    ]
+  },
+  "501850": {
+    "slug": "featuring-the-mountain-goats",
+    "finish": "Non-Foil Edition",
+    "cards": [
+      "501934N",
+      "501935N",
+      "501936N",
+      "501937N",
+      "501938N",
+      "501939N",
+      "501940N",
+      "501941N",
+      "501942N",
+      "501943N"
+    ]
+  },
+  "561458": {
+    "slug": "brain-dead-lands",
+    "finish": "Non-Foil Edition",
+    "cards": [
+      "560416N",
+      "560422N",
+      "560427N",
+      "560429N",
+      "560431N",
+      "560435N",
+      "560439N",
+      "561289N",
+      "561515N",
+      "561516N"
+    ]
+  },
+  "561459": {
+    "slug": "brain-dead-lands",
+    "finish": "Rainbow Foil Edition",
+    "cards": [
+      "560418F",
+      "560424F",
+      "560428F",
+      "560430F",
+      "560432F",
+      "560437F",
+      "560440F",
+      "561291F",
+      "561514F",
+      "561517F"
+    ]
+  },
+  "618111": {
+    "slug": "aether-drifters",
+    "finish": "Traditional Foil Edition",
+    "cards": [
+      "617829F",
+      "617830F",
+      "617840F",
+      "617841F",
+      "617842F",
+      "617843F"
+    ]
+  },
+  "618112": {
+    "slug": "aether-drifters",
+    "finish": "Non-Foil Edition",
+    "cards": [
+      "617829N",
+      "617830N",
+      "617840N",
+      "617841N",
+      "617842N",
+      "617843N"
+    ]
+  },
+  "624740": {
+    "slug": "secret-lair-high-class-of-87",
+    "finish": "Rainbow Foil Edition",
+    "cards": [
+      "625084F",
+      "625086F",
+      "625088F",
+      "625090F"
+    ]
+  },
+  "624745": {
+    "slug": "pick-em-and-stick-em",
+    "finish": "Non-Foil Edition",
+    "cards": [
+      "625060N",
+      "625062N",
+      "625064N",
+      "625066N",
+      "625069N",
+      "625692N",
+      "625691N",
+      "625690N",
+      "625689N",
+      "625693N"
+    ]
+  },
+  "624746": {
+    "slug": "pick-em-and-stick-em",
+    "finish": "Rainbow Foil Edition",
+    "cards": [
+      "625061F",
+      "625063F",
+      "625065F",
+      "625067F",
+      "625068F",
+      "625692N",
+      "625691N",
+      "625690N",
+      "625689N",
+      "625693N"
+    ]
+  },
+  "626611": {
+    "slug": "oishii-tokens",
+    "finish": "Non-Foil Edition",
+    "cards": [
+      "626614N",
+      "626622N",
+      "626623N",
+      "626626N"
+    ]
+  },
+  "626612": {
+    "slug": "oishii-tokens",
+    "finish": "Rainbow Foil Edition",
+    "cards": [
+      "626615F",
+      "626621F",
+      "626624F",
+      "626625F"
+    ]
+  },
+  "632017": {
+    "slug": "vroooooommmmmm",
+    "finish": "Raised Foil Edition",
+    "cards": [
+      "629985F",
+      "629990F",
+      "629993F",
+      "629994F",
+      "629999F"
+    ]
+  },
+  "632018": {
+    "slug": "everything-is-on-fire",
+    "finish": "Raised Foil Edition",
+    "cards": [
+      "629968F",
+      "629969F",
+      "629978F",
+      "629979F",
+      "629984F"
+    ]
+  },
+  "679644": {
+    "slug": "secret-lair-x-teenage-mutant-ninja-turtles-the-mighty-mutanimals",
+    "finish": "Non-Foil Edition",
+    "cards": [
+      "680759N",
+      "680763N",
+      "680766N",
+      "680769N",
+      "680771N"
+    ]
+  },
+  "679646": {
+    "slug": "secret-lair-x-teenage-mutant-ninja-turtles-the-mighty-mutanimals",
+    "finish": "Traditional Foil Edition",
+    "cards": [
+      "680759F",
+      "680763F",
+      "680766F",
+      "680769F",
+      "680771F"
+    ]
+  },
+  "691185": {
+    "slug": "omens-of-chaos",
+    "finish": "Non-Foil Edition",
+    "cards": [
+      "691686N",
+      "691687N",
+      "691688N",
+      "691689N",
+      "691690N"
+    ]
+  },
+  "691186": {
+    "slug": "omens-of-chaos",
+    "finish": "Traditional Foil Edition",
+    "cards": [
+      "691686F",
+      "691687F",
+      "691688F",
+      "691689F",
+      "691690F"
+    ]
+  },
+  "707501": {
+    "slug": "the-hobbit-second-breakfast-and-beyond",
+    "finish": "Non-Foil Edition",
+    "cards": [
+      "707503N",
+      "707504N",
+      "707505N",
+      "707506N",
+      "707507N",
+      "707508N",
+      "707509N"
+    ]
+  },
+  "707502": {
+    "slug": "the-hobbit-second-breakfast-and-beyond",
+    "finish": "Traditional Foil Edition",
+    "cards": [
+      "707503F",
+      "707504F",
+      "707505F",
+      "707506F",
+      "707507F",
+      "707508F",
+      "707509F"
+    ]
+  },
+  "735048": {
+    "slug": "dune-deserts-of-arrakis",
+    "finish": "Non-Foil Edition",
+    "cards": [
+      "735082N",
+      "735083N",
+      "735084N",
+      "735085N",
+      "735086N",
+      "735087N"
+    ]
+  },
+  "735051": {
+    "slug": "dune-deserts-of-arrakis",
+    "finish": "Traditional Foil Edition",
+    "cards": [
+      "735082F",
+      "735083F",
+      "735084F",
+      "735085F",
+      "735086F",
+      "735087F"
+    ]
+  }
+}
