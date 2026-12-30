@@ -40,3 +40,5 @@ The Sort editions menu supports Singles Market and Singles TCG Low in either pri
 In an expanded edition, click Market each, Low each, Market total or Low total (EV contribution for randomized packs) to sort the included individual printings. Click again to reverse; missing prices remain last. The edition list and daily history are unchanged.
 
 In an expanded edition, the included and bonus printings display lazily loaded thumbnails from the TCGplayer product image CDN. Artwork is matched by product ID; unavailable images show a placeholder. No new price feed or API credentials are needed.
+
+Hover over a card thumbnail or name to view a larger card image. Click/tap a thumbnail to pin a centered preview; click it again, tap outside, scroll or press Escape to dismiss. Larger images load only when requested, with the thumbnail as a fallback.
