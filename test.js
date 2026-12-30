@@ -104,6 +104,46 @@ setImmediate(()=>{
  assert(ctx.detail.innerHTML.includes('Low each'))
  assert(ctx.detail.innerHTML.includes('Low total'))
  assert(ctx.detail.innerHTML.includes('Singles TCG Low / EV'))
+ // Individual pricing uses full numeric values (including weighted EV), not displayed strings.
+ const zeta=db.rows.find(r=>r.kind==='ev'&&/zeta/i.test(r.title))
+ assert(zeta&&zeta.cards.length>10)
+ const snapshot=db.history.at(-1)
+ const checkCardOrder=(edition,h,key,direction,markup)=>{
+   const values=new Map(Array.from(ctx.cardPrices(edition,h),c=>[c.id+c.side,c[key]]))
+   const ids=Array.from(markup.matchAll(/data-printing="(\d+[NF])"/g),m=>m[1])
+   assert.equal(ids.length,edition.cards.length)
+   let last=null,missing=false
+   for(const id of ids){const n=values.get(id);if(!Number.isFinite(n)){missing=true;continue}assert(!missing);if(last!==null)assert(direction*(n-last)>=0);last=n}
+ }
+ const synthetic={...r,issues:[],cards:[{id:1,side:'N',name:'A',qty:2},{id:2,side:'N',name:'B',qty:1},{id:3,side:'F',name:'C',qty:1},{id:4,side:'N',name:'D',qty:1}]}
+ const sample={values:{'1N':80,'2N':100,'3F':null,'4N':0},low:{'1N':10,'2N':null,'3F':1000,'4N':0}}
+ for(const [edition,h] of [[zeta,snapshot],[synthetic,sample]]){
+   for(const key of ['marketEach','lowEach','marketTotal','lowTotal']){
+     for(const direction of [-1,1])checkCardOrder(edition,h,key,direction,ctx.cardPriceRows(edition,h,key,direction))
+   }
+ }
+ // Simulate header clicks while checking only the printing table body is updated.
+ const body={},headers={}
+ for(const [key] of ctx.cardPriceColumns(zeta)){
+   const th={setAttribute(k,v){this[k]=v}}
+   headers[key]={dataset:{cardSort:key},closest:()=>th,setAttribute(k,v){this[k]=v}}
+ }
+ ctx.detail.querySelector=selector=>selector==='#cardPrices tbody'?body:headers[selector.match(/"(\w+)"/)[1]]
+ ctx.list.onclick({target:{closest:()=>({dataset:{id:zeta.id}})}})
+ assert(ctx.detail.innerHTML.includes('Market EV contribution'))
+ assert(ctx.detail.innerHTML.includes('data-card-sort="lowEach"'))
+ const originalDetail=ctx.detail.innerHTML
+ for(const key of ['marketEach','lowEach','marketTotal','lowTotal']){
+   ctx.detail.onclick({target:{closest:()=>headers[key]}})
+   assert.equal(headers[key].closest('th')['aria-sort'],'descending')
+   checkCardOrder(zeta,snapshot,key,-1,body.innerHTML)
+   ctx.detail.onclick({target:{closest:()=>headers[key]}})
+   assert.equal(headers[key].closest('th')['aria-sort'],'ascending')
+   checkCardOrder(zeta,snapshot,key,1,body.innerHTML)
+ }
+ assert.equal(ctx.detail.innerHTML,originalDetail)
+ ctx.list.onclick({target:{closest:()=>({dataset:{id:r.id}})}})
+ assert(ctx.detail.innerHTML.includes('aria-sort="none"'))
  ctx.filter.selectedIndex=1;ctx.draw()
  console.log(ctx.count.textContent,'above sealed')
  ctx.filter.selectedIndex=3;ctx.draw()
