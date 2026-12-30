@@ -38,3 +38,5 @@ Winter Diva's cached contents omitted Swan Song; the [official product listing](
 The Sort editions menu supports Singles Market and Singles TCG Low in either price direction, independently of the spread comparison selectors. On desktop, click either singles column heading to sort by that price, and click again to reverse. Missing price totals always sort last.
 
 In an expanded edition, click Market each, Low each, Market total or Low total (EV contribution for randomized packs) to sort the included individual printings. Click again to reverse; missing prices remain last. The edition list and daily history are unchanged.
+
+In an expanded edition, the included and bonus printings display lazily loaded thumbnails from the TCGplayer product image CDN. Artwork is matched by product ID; unavailable images show a placeholder. No new price feed or API credentials are needed.
