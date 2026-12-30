@@ -145,6 +145,37 @@ setImmediate(()=>{
  verifyThumbnails(ctx.cardPriceRows(zeta,snapshot,'marketEach',-1))
  assert(ctx.cardIdentity({id:null,name:'Unmatched card'},'Nonfoil').includes('No<br>image'))
  assert(!ctx.cardIdentity({id:null,name:'Unmatched card'},'Nonfoil').includes('<img'))
+ // Hover preview uses one higher-resolution image, stays in the viewport and supports touch toggling.
+ assert(ctx.cardIdentity({id:713276,name:'All That Glitters'},'Photocopy').includes('data-preview-id="713276"'))
+ const rect={left:30,right:72,top:300,bottom:359}
+ for(const [width,height] of [[390,844],[1363,936],[844,390]]){
+   for(const anchor of [rect,{left:width-72,right:width-30,top:height-70,bottom:height-11}]){
+     for(const pinned of [true,false]){
+       const box=ctx.previewPosition(anchor,width,height,pinned)
+       assert(box.left>=12&&box.top>=12&&box.left+box.width<=width-12+0.0001&&box.top+box.height<=height-12+0.0001)
+     }
+   }
+ }
+ ctx.window.innerWidth=1363;ctx.window.innerHeight=936;ctx.cardPreview.style={}
+ const thumb={dataset:{previewId:'713276'},getBoundingClientRect:()=>rect}
+ const identity={querySelector:()=>thumb}
+ thumb.closest=selector=>selector==='.cardIdentity'?identity:thumb
+ ctx.detail.onpointerover({pointerType:'mouse',target:thumb})
+ assert.equal(ctx.cardPreview.hidden,false)
+ assert(ctx.cardPreview.innerHTML.includes('/713276_in_1000x1000.jpg'))
+ assert(ctx.cardPreview.innerHTML.includes('/713276_200w.jpg'))
+ ctx.detail.onpointerout({pointerType:'mouse',target:thumb,relatedTarget:null})
+ assert.equal(ctx.cardPreview.hidden,true)
+ ctx.detail.onclick({target:thumb})
+ assert.equal(ctx.cardPreview.hidden,false)
+ ctx.detail.onpointerout({pointerType:'mouse',target:thumb,relatedTarget:null})
+ assert.equal(ctx.cardPreview.hidden,false)
+ ctx.detail.onclick({target:thumb})
+ assert.equal(ctx.cardPreview.hidden,true)
+ ctx.detail.onclick({target:thumb})
+ let prevented=false
+ ctx.modal.onkeydown({key:'Escape',preventDefault(){prevented=true}})
+ assert(prevented&&ctx.cardPreview.hidden)
  const bonusEdition=db.rows.find(r=>r.bonus.some(c=>c.id))
  ctx.list.onclick({target:{closest:()=>({dataset:{id:bonusEdition.id}})}})
  const bonus=bonusEdition.bonus.find(c=>c.id)

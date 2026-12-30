@@ -5,7 +5,8 @@
 .priceSort{display:inline-block;background:none;border:0;border-radius:4px;padding:0;color:inherit;font:inherit;font-weight:inherit;cursor:pointer;text-align:right}.priceSort:hover,.priceSort:focus-visible,.priceSort[aria-pressed="true"]{color:#73e4bd}.priceSort:focus-visible{outline:2px solid #73e4bd;outline-offset:3px}
 
 /* Product-specific thumbnails reserve their space before loading. */
-.cardIdentity{display:flex;align-items:center;gap:10px;min-width:0;text-align:left}.cardIdentityText{min-width:0;overflow-wrap:anywhere}.cardThumb{position:relative;display:grid;place-items:center;width:42px;height:59px;flex:0 0 42px;border-radius:4px;overflow:hidden;background:#232d3b;color:#a1b1ca;font-size:10px;line-height:1.1;text-align:center}.cardThumb img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#19202d}.cardThumb img[hidden]{display:none}
+.cardIdentity{display:flex;align-items:center;gap:10px;min-width:0;text-align:left}.cardIdentityText{min-width:0;overflow-wrap:anywhere}.cardThumb{position:relative;display:grid;place-items:center;width:42px;height:59px;flex:0 0 42px;border-radius:4px;overflow:hidden;background:#232d3b;color:#a1b1ca;font-size:10px;line-height:1.1;text-align:center}.cardThumb img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#19202d}.cardThumb img[hidden]{display:none}button.cardThumb{padding:0;border:0;cursor:zoom-in;font-weight:400}button.cardThumb:focus-visible{outline:2px solid #73e4bd;outline-offset:3px}
+#cardPreview{position:fixed;z-index:20;pointer-events:none;display:grid;place-items:center;background:#10141b;border:1px solid #47536b;border-radius:12px;box-shadow:0 12px 32px #000a;overflow:hidden;color:#abb7cb;font-size:13px;text-align:center}#cardPreview[hidden]{display:none}#cardPreview img[hidden]{display:none}#cardPreview img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#10141b;border-radius:11px}
 @media(max-width:600px){.cardIdentity{gap:7px}.cardThumb{width:36px;height:51px;flex-basis:36px}#cardPrices td:first-child,#bonusPrices td:first-child{min-width:155px}}
 
 /* Sticky table headings follow the page scroll, not an inner scroll container. */
@@ -31,7 +32,7 @@ main{padding:20px 12px}h1{font-size:28px}header{gap:8px}nav,section{margin:16px 
 <small id=count></small><div id=scroll><table><thead><tr><th>Drop / edition</th><th>Sealed Market</th><th>Sealed TCG Low</th><th id=marketPriceHead scope="col"><button type="button" class="priceSort" id=marketPriceSort>Singles Market / EV ↕</button></th><th id=lowPriceHead scope="col"><button type="button" class="priceSort" id=lowPriceSort>Singles TCG Low / EV ↕</button></th><th id=marketSpreadHead>Market spread</th><th id=marketReturnHead>Market return</th><th id=lowSpreadHead>Low spread</th><th id=lowReturnHead>Low return</th></tr></thead><tbody id=list></tbody></table></div>
 <details><summary id=review></summary><div id=queue></div></details>
 <p>USD · Market and TCG Low via TCGCSV, with direct TCGplayer prices when available. Market is based on sales; Low is the reported lowest listing price, not a guaranteed executable or delivered price. Singles Market and Singles TCG Low separately sum the corresponding price for each included printing (or weight it by published pack odds for randomized EV). Sort by either singles price with the Sort editions dropdown or by clicking its desktop column heading; select again to reverse the direction. The singles valuation selector controls both spreads and returns; the sealed selector controls sorting, filters and the missing-comparison count. Returns divide by the corresponding sealed price. Missing prices stay blank. Dated Low + shipping offers are shown separately and excluded from both spreads. Older snapshots without TCG Low data show no Low comparison. Gross spreads exclude bonuses, fees, shipping and tax. Verify listings and printings before buying. Select a row for contents and daily history.</p></main>
-<dialog id=modal><button onclick="modal.close()">×</button><div id=detail></div></dialog>
+<dialog id=modal><button onclick="modal.close()">×</button><div id=detail></div><div id=cardPreview hidden aria-hidden="true"></div></dialog>
 <script>
 let db,rows
 const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
@@ -98,7 +99,8 @@ function cardIdentity(c,subtitle){
  const id = Number(c.id),valid=Number.isSafeInteger(id)&&id>0
  // TCGCSV product image URLs use the same numeric TCGplayer product ID as our prices.
  const image=valid?'<img src="https://tcgplayer-cdn.tcgplayer.com/product/'+id+'_200w.jpg" alt="" width="42" height="59" loading="lazy" decoding="async" onerror="this.hidden=true">':''
- return '<div class="cardIdentity"><span class="cardThumb" aria-hidden="true">No<br>image'+image+'</span><span class="cardIdentityText">'+link(valid?id:null,c.name)+'<br><small>'+esc(subtitle||'')+'</small></span></div>'
+ const thumb=valid?'<button type="button" class="cardThumb" data-preview-id="'+id+'" aria-label="Preview '+esc(c.name).replaceAll('"','&quot;')+'">No<br>image'+image+'</button>':'<span class="cardThumb" aria-hidden="true">No<br>image</span>'
+ return '<div class="cardIdentity">'+thumb+'<span class="cardIdentityText">'+link(valid?id:null,c.name)+'<br><small>'+esc(subtitle||'')+'</small></span></div>'
 }
 function cardPriceRows(r,h,key,direction=-1){
  const cards=cardPrices(r,h)
@@ -108,13 +110,58 @@ function cardPriceRows(r,h,key,direction=-1){
 function cardPriceTable(r,h){
  return '<table id="cardPrices"><thead><tr><th scope="col">Printing</th><th scope="col">'+(r.kind==='ev'?'Expected copies':'Qty')+'</th>'+cardPriceColumns(r).map(([key,label])=>'<th scope="col" aria-sort="none"><button type="button" class="priceSort" data-card-sort="'+key+'" aria-pressed="false" aria-label="Sort '+label+' high to low">'+label+' ↕</button></th>').join('')+'</tr></thead><tbody>'+cardPriceRows(r,h)+'</tbody></table>'
 }
+// Share one viewport-positioned preview for all printings; request a large image only on demand.
+let activePreview=null
+function previewPosition(rect,width,height,pinned){
+ const w=Math.min(280,width-24,(height-24)*5/7),h=w*7/5,gap=12
+ const left=pinned?(width-w)/2:rect.right+gap+w<=width-gap?rect.right+gap:rect.left-gap-w>=gap?rect.left-gap-w:Math.min(width-w-gap,rect.right+gap)
+ const top=pinned?(height-h)/2:Math.max(gap,Math.min(height-h-gap,(rect.top+rect.bottom-h)/2))
+ return {left:Math.max(gap,left),top,width:w,height:h}
+}
+function hideCardPreview(){activePreview=null;cardPreview.hidden=true}
+function showCardPreview(thumb,pinned=false){
+ const productId=Number(thumb?.dataset.previewId)
+ if(!Number.isSafeInteger(productId)||productId<=0)return
+ const box=previewPosition(thumb.getBoundingClientRect(),window.innerWidth,window.innerHeight,pinned)
+ for(const [k,v] of Object.entries(box))cardPreview.style[k]=v+'px'
+ if(activePreview?.productId!==productId){
+  const base='https://tcgplayer-cdn.tcgplayer.com/product/'+productId
+  cardPreview.innerHTML=`Image unavailable<img alt="" src="${base}_in_1000x1000.jpg" onerror="if(!this.dataset.fallback){this.dataset.fallback=1;this.src='${base}_200w.jpg'}else this.hidden=true">`
+ }
+ activePreview={thumb,productId,pinned}
+ cardPreview.hidden=false
+}
+function previewThumb(target){return target?.closest?.('.cardIdentity')?.querySelector('button[data-preview-id]')}
+detail.onpointerover=e=>{
+ if(e.pointerType!=='mouse'||activePreview?.pinned)return
+ const thumb=previewThumb(e.target)
+ if(thumb&&thumb!==activePreview?.thumb)showCardPreview(thumb)
+}
+detail.onpointerout=e=>{
+ if(e.pointerType!=='mouse'||activePreview?.pinned)return
+ if(activePreview&&previewThumb(e.target)===activePreview.thumb&&previewThumb(e.relatedTarget)!==activePreview.thumb)hideCardPreview()
+}
+detail.onfocusin=e=>{if(e.target.dataset?.previewId&&!activePreview?.pinned)showCardPreview(e.target)}
+detail.onfocusout=e=>{if(activePreview&&!activePreview.pinned&&e.target===activePreview.thumb)hideCardPreview()}
+modal.onpointerdown=e=>{if(activePreview?.pinned&&!e.target.closest('button[data-preview-id]'))hideCardPreview()}
+modal.onscroll=hideCardPreview
+modal.onclose=hideCardPreview
+modal.onkeydown=e=>{if(e.key==='Escape'&&activePreview){e.preventDefault();hideCardPreview()}}
+window.onresize=hideCardPreview
 detail.onclick=e=>{
+ const thumb=e.target.closest('button[data-preview-id]')
+ if(thumb?.dataset.previewId){
+  if(activePreview?.thumb===thumb&&activePreview.pinned)hideCardPreview()
+  else showCardPreview(thumb,true)
+  return
+ }
  const button=e.target.closest('button[data-card-sort]'),key=button?.dataset.cardSort
  if(!detailSort||!cardPriceColumns(detailSort.r).some(([k])=>k===key))return
  const {r,h}=detailSort
  detailSort.direction=detailSort.key===key&&detailSort.direction===-1?1:-1
  detailSort.key=key
  const {direction}=detailSort
+ hideCardPreview()
  // Only replace the card table body, preserving header focus, dialog scroll and daily history.
  detail.querySelector('#cardPrices tbody').innerHTML=cardPriceRows(r,h,key,direction)
  for(const [col,label] of cardPriceColumns(r)){
@@ -128,6 +175,7 @@ detail.onclick=e=>{
 list.onclick=e=>{
 let r=rows.find(x=>x.id==e.target.closest('tr')?.dataset.id);if(!r)return
 let h=db.history.at(-1),v=r.issues.length?{}:h.values,w=r.issues.length?{}:(h.low||{})
+hideCardPreview()
 detailSort={r,h,key:null,direction:-1}
 detail.innerHTML='<h2>'+link(r.id,r.title)+'</h2><a target="_blank" href="https://www.manavalue.org/secret-lair/'+encodeURIComponent(r.slug)+'?price=sld">View Mana Value ↗</a><p>'+esc(r.reason)+'</p>'+(r.kind==='ev'?'<p>Seven randomized cards. EV weights rarity and treatment using published pack odds and assumes equal likelihood within each rarity. No individual card or return is guaranteed. Possible bonuses excluded.</p>':'')+cardPriceTable(r,h)+'<h3>Daily history</h3><table><tr><th>UTC</th><th>Sealed Market</th><th>Sealed TCG Low</th><th>Singles Market / EV</th><th>Singles TCG Low / EV</th>'+comparisonLabels().map(label=>'<th>'+label+'</th>').join('')+'</tr>'+db.history.slice().reverse().map(h=>'<tr><td>'+h.time.slice(0,10)+'</td>'+cells(calc(r,h.values,h.direct,h.shipped,h.low,h.directLow))+'</tr>').join('')+'</table><details><summary>Single price history</summary>'+r.cards.map(c=>'<p>'+esc(c.name)+'<br>'+db.history.map(h=>h.time.slice(0,10)+' Market '+cash(r.issues.length?NaN:h.values[c.id+c.side])+' / Low '+cash(r.issues.length?NaN:h.low?.[c.id+c.side])).join(' · ')+'</p>').join('')+'</details><h3>Possible bonuses · excluded</h3><table id="bonusPrices"><tr><th>Card</th><th>Normal Market</th><th>Normal Low</th><th>Foil Market</th><th>Foil Low</th></tr>'+r.bonus.map(c=>'<tr><td>'+cardIdentity(c,c.kind)+'</td><td>'+cash(v[c.id+'N'])+'</td><td>'+cash(w[c.id+'N'])+'</td><td>'+cash(v[c.id+'F'])+'</td><td>'+cash(w[c.id+'F'])+'</td></tr>').join('')+'</table>'
 modal.showModal()
