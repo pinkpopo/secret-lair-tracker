@@ -1,48 +1,52 @@
 <!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Vault / Secret Lair</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#10141b;color:#eef2fa;font:15px/1.55 system-ui;font-variant-numeric:tabular-nums}main{max-width:1160px;margin:auto;padding:40px 4%}header,nav,section{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header{justify-content:space-between}h1{font-size:34px;margin:0;letter-spacing:-1px}small,p{color:#abb7cb}b,a,.up{color:#73e4bd}a{text-decoration:none}a:hover{text-decoration:underline}.down{color:#ffa694}input,select,button,article,details{color:inherit;background:#19202d;border:1px solid #303a4c;border-radius:10px;padding:12px;font:inherit}button{background:#83eac7;color:#112620;font-weight:700;cursor:pointer}article{flex:1;min-width:150px;padding:18px}strong{font-size:28px;display:block}nav,section{margin:24px 0}input{flex:1}table{width:100%;border-collapse:collapse;text-align:right;white-space:nowrap}td,th{padding:13px 10px;border-bottom:1px solid #293243}th{color:#a1b1ca;font-size:13px}td:first-child,th:first-child{text-align:left;white-space:normal;min-width:210px}tr[data-id],summary{cursor:pointer}tr[data-id]:hover{background:#202838}dialog{width:min(760px,95%);background:#151c27;color:inherit;border:1px solid #47536b;border-radius:16px;padding:24px}dialog::backdrop{background:#060914cc}details{margin-top:18px}dialog button{float:right}h2{font-size:21px;margin-right:55px}#scroll,dialog{overflow:auto}#note{font-size:13px}
+*{box-sizing:border-box}body{margin:0;background:#10141b;color:#eef2fa;font:15px/1.55 system-ui;font-variant-numeric:tabular-nums}main{max-width:1160px;margin:auto;padding:40px 4%}header,nav,section{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header{justify-content:space-between}h1{font-size:34px;margin:0;letter-spacing:-1px}small,p{color:#abb7cb}b,a,.up{color:#73e4bd}a{text-decoration:none}a:hover{text-decoration:underline}.down{color:#ffa694}input,select,button,article,details{color:inherit;background:#19202d;border:1px solid #303a4c;border-radius:10px;padding:12px;font:inherit}button{background:#83eac7;color:#112620;font-weight:700;cursor:pointer}article{flex:1;min-width:150px;padding:18px}strong{font-size:28px;display:block}nav,section{margin:24px 0}input{flex:1}table{width:100%;border-collapse:collapse;text-align:right;white-space:nowrap}td,th{padding:13px 10px;border-bottom:1px solid #293243}th{color:#a1b1ca;font-size:13px}td:first-child,th:first-child{text-align:left;white-space:normal;min-width:210px}tr[data-id],summary{cursor:pointer}tr[data-id]:hover{background:#202838}dialog{width:min(1160px,95%);background:#151c27;color:inherit;border:1px solid #47536b;border-radius:16px;padding:24px}dialog::backdrop{background:#060914cc}details{margin-top:18px}dialog button{float:right}h2{font-size:21px;margin-right:55px}#scroll,dialog{overflow:auto}#note{font-size:13px}
 </style>
 <main><header><div><b>VAULT &nbsp; / &nbsp; MTG</b><h1>Secret Lair</h1></div><button id=sync>↻ Refresh prices</button></header>
 <p id=note></p><section id=stats></section>
-<nav><input id=q placeholder="Search drops or cards"><select id=filter><option>All editions</option><option>Singles ahead</option><option>Sealed ahead</option><option>Needs review</option></select><select id=finish><option>All finishes</option></select><select id=sort><option>Largest spread</option><option>Newest</option><option>Name</option><option>Highest %</option></select></nav>
-<small id=count></small><div id=scroll><table><thead><tr><th>Drop / edition</th><th>Sealed</th><th>Singles</th><th>Spread</th><th>Return</th></tr></thead><tbody id=list></tbody></table></div>
+<nav><input id=q placeholder="Search drops or cards"><select id=basis aria-label="Spread comparison basis"><option value="low">Compare by TCG Low</option><option value="market">Compare by Market</option></select><select id=filter><option>All editions</option><option>Singles ahead</option><option>Sealed ahead</option><option>No comparison</option></select><select id=finish><option>All finishes</option></select><select id=sort><option>Largest spread</option><option>Newest</option><option>Name</option><option>Highest %</option></select></nav>
+<small id=count></small><div id=scroll><table><thead><tr><th>Drop / edition</th><th>Sealed Market</th><th>Sealed TCG Low</th><th>Singles Market</th><th>Market spread</th><th>Market return</th><th>Low spread</th><th>Low return</th></tr></thead><tbody id=list></tbody></table></div>
 <details><summary id=review></summary><div id=queue></div></details>
-<p>USD · TCGplayer Market via TCGCSV. Direct market uses TCGplayer when the feed has no sealed or single price. Low + shipping is a dated English unopened offer, including US shipping. Availability is unverified · Contents via Mana Value and TCGplayer. Gross spread excludes bonuses, fees, other shipping and tax. Verify printings before buying. Select a row for contents and daily history.</p></main>
+<p>USD · Market and TCG Low via TCGCSV, with direct TCGplayer prices when available. Market is based on sales; Low is the reported lowest listing price, not a guaranteed executable or delivered price. Both spreads subtract the sealed price from the same singles Market total; returns divide by the corresponding sealed price. Missing prices stay blank. Dated Low + shipping offers are shown separately and excluded from both spreads. Older snapshots without TCG Low data show no Low comparison. Gross spreads exclude bonuses, fees, shipping and tax. Verify listings and printings before buying. Select a row for contents and daily history.</p></main>
 <dialog id=modal><button onclick="modal.close()">×</button><div id=detail></div></dialog>
 <script>
 let db,rows
 const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
 const cash=n=>Number.isFinite(n)?(n<0?'−':'')+'$'+(Math.abs(n)/100).toFixed(2):'—'
 const link=(id,name)=>id?'<a target="_blank" rel="noopener" href="https://www.tcgplayer.com/product/'+Number(id)+'">'+esc(name)+'</a>':esc(name)
-function calc(r,v,direct=[],offers={}){
- const shipped=v[r.id+"N"]==null?offers?.[r.id]:null
- let a=v[r.id+'N']??shipped?.cents,b=r.issues.length?NaN:r.cards.reduce((t,c)=>t+c.qty*v[c.id+c.side],0),g=b-a
+function calc(r,v,direct=[],offers={},low={},directLow=[]){
+ const a=v[r.id+'N'],l=low[r.id+'N'],shipped=offers?.[r.id]
+ const b=r.issues.length?NaN:r.cards.reduce((t,c)=>t+c.qty*(Number.isFinite(v[c.id+c.side])?v[c.id+c.side]:NaN),0)
+ const g=Number.isFinite(a)&&a>0?b-a:NaN,lg=Number.isFinite(l)&&l>0?b-l:NaN
  let reason=r.issues.join(', ')
  if(!reason){
    const missing=r.cards.filter(c=>!Number.isFinite(v[c.id+c.side])).reduce((sum,c)=>sum+c.qty,0)
-   reason=[!Number.isFinite(a)&&'No sealed price',missing&&('Missing singles prices × '+missing)].filter(Boolean).join(' · ')
+   reason=[!Number.isFinite(a)&&'No Market price',!Number.isFinite(l)&&'No TCG Low price',missing&&('Missing singles prices × '+missing)].filter(Boolean).join(' · ')
  }
- return {...r,a,b,g,p:g/a,reason,shipped,direct:direct.includes(r.id)}
+ return {...r,a,l,b,g,p:g/a,lg,lp:lg/l,reason,shipped,direct:direct.includes(r.id),directLow:directLow.includes(r.id)}
 }
-function cells(r){return '<td>'+cash(r.a)+(r.shipped?'<br><small>Low + shipping · '+esc(r.shipped.date)+'</small>':r.direct?'<br><small>Direct market</small>':'')+'</td><td>'+cash(r.b)+'</td><td class="'+(r.g>0?'up':r.g<0?'down':'')+'">'+cash(r.g)+'</td><td>'+(Number.isFinite(r.p)?(100*r.p).toFixed(1)+'%':'—')+'</td>'}
+const pct=n=>Number.isFinite(n)?(100*n).toFixed(1)+'%':'—'
+const tone=n=>n>0?'up':n<0?'down':''
+function cells(r){return '<td>'+cash(r.a)+(r.direct?'<br><small>Direct market</small>':'')+'</td><td>'+cash(r.l)+(r.directLow?'<br><small>Direct low</small>':'')+(r.shipped?'<br><small>Offer '+cash(r.shipped.cents)+' shipped · '+esc(r.shipped.date)+'</small>':'')+'</td><td>'+cash(r.b)+'</td><td class="'+tone(r.g)+'">'+cash(r.g)+'</td><td class="'+tone(r.p)+'">'+pct(r.p)+'</td><td class="'+tone(r.lg)+'">'+cash(r.lg)+'</td><td class="'+tone(r.lp)+'">'+pct(r.lp)+'</td>'}
 function draw(){
 let term=q.value.toLowerCase(),i=filter.selectedIndex,j=sort.selectedIndex
-let show=rows.filter(r=>(!finish.selectedIndex||r.finish===finish.value)&&[true,r.g>0,r.g<0,!isFinite(r.g)][i]&&[r.title,...r.cards.map(c=>c.name)].some(n=>n.toLowerCase().includes(term)))
-show.sort((a,b)=>j===1?String(b.date).localeCompare(String(a.date)):j===2?a.title.localeCompare(b.title):Number(isFinite(b.g))-Number(isFinite(a.g))||(j?b.p-a.p:b.g-a.g))
-count.textContent=show.length+' editions'
+const market=basis.value==='market',spread=r=>market?r.g:r.lg,ret=r=>market?r.p:r.lp
+let show=rows.filter(r=>(!finish.selectedIndex||r.finish===finish.value)&&[true,spread(r)>0,spread(r)<0,!Number.isFinite(spread(r))][i]&&[r.title,...r.cards.map(c=>c.name)].some(n=>n.toLowerCase().includes(term)))
+show.sort((a,b)=>j===1?String(b.date).localeCompare(String(a.date)):j===2?a.title.localeCompare(b.title):Number(Number.isFinite(spread(b)))-Number(Number.isFinite(spread(a)))||(j===3?ret(b)-ret(a):spread(b)-spread(a)))
+count.textContent=show.length+' editions · comparing '+(market?'Market':'TCG Low')
+stats.innerHTML=['Matched editions','Singles ahead of Market','Singles ahead of TCG Low', 'No comparison for selected basis'].map((t,i)=>'<article><small>'+t+'</small><strong>'+[rows.length,rows.filter(r=>r.g>0).length,rows.filter(r=>r.lg>0).length,rows.filter(r=>!Number.isFinite(spread(r))).length][i]+'</strong></article>').join('')
 list.innerHTML=show.map(r=>'<tr data-id="'+r.id+'"><td>'+esc(r.title)+'<br><small>'+esc(r.reason||r.date||'')+'</small></td>'+cells(r)+'</tr>').join('')
 }
 list.onclick=e=>{
 let r=rows.find(x=>x.id==e.target.closest('tr')?.dataset.id);if(!r)return
 let v=db.history.at(-1).values; if(r.issues.length)v={}
-detail.innerHTML='<h2>'+link(r.id,r.title)+'</h2><a target="_blank" href="https://www.manavalue.org/secret-lair/'+encodeURIComponent(r.slug)+'?price=sld">View Mana Value ↗</a><p>'+esc(r.reason)+'</p><table><tr><th>Printing</th><th>Qty</th><th>Each</th><th>Total</th></tr>'+r.cards.map(c=>'<tr><td>'+link(c.id,c.name)+'<br><small>'+(c.side==='F'?'Foil':'Nonfoil')+'</small></td><td>'+c.qty+'</td><td>'+cash(v[c.id+c.side])+(db.history.at(-1).singles?.includes(c.id+c.side)?'<br><small>Direct market</small>':'')+'</td><td>'+cash(c.qty*v[c.id+c.side])+'</td></tr>').join('')+'</table><h3>Daily history</h3><table><tr><th>UTC</th><th>Sealed</th><th>Singles</th><th>Spread</th><th>Return</th></tr>'+db.history.slice().reverse().map(h=>'<tr><td>'+h.time.slice(0,10)+'</td>'+cells(calc(r,h.values,h.direct,h.shipped))+'</tr>').join('')+'</table><details><summary>Single price history</summary>'+r.cards.map(c=>'<p>'+esc(c.name)+'<br>'+db.history.map(h=>h.time.slice(0,10)+' '+cash(r.issues.length?NaN:h.values[c.id+c.side])).join(' · ')+'</p>').join('')+'</details><h3>Possible bonuses · excluded</h3><table><tr><th>Card</th><th>Normal</th><th>Foil</th></tr>'+r.bonus.map(c=>'<tr><td>'+link(c.id,c.name)+'<br><small>'+esc(c.kind||'')+'</small></td><td>'+cash(v[c.id+'N'])+'</td><td>'+cash(v[c.id+'F'])+'</td></tr>').join('')+'</table>'
+detail.innerHTML='<h2>'+link(r.id,r.title)+'</h2><a target="_blank" href="https://www.manavalue.org/secret-lair/'+encodeURIComponent(r.slug)+'?price=sld">View Mana Value ↗</a><p>'+esc(r.reason)+'</p><table><tr><th>Printing</th><th>Qty</th><th>Each</th><th>Total</th></tr>'+r.cards.map(c=>'<tr><td>'+link(c.id,c.name)+'<br><small>'+(c.side==='F'?'Foil':'Nonfoil')+'</small></td><td>'+c.qty+'</td><td>'+cash(v[c.id+c.side])+(db.history.at(-1).singles?.includes(c.id+c.side)?'<br><small>Direct market</small>':'')+'</td><td>'+cash(c.qty*v[c.id+c.side])+'</td></tr>').join('')+'</table><h3>Daily history</h3><table><tr><th>UTC</th><th>Sealed Market</th><th>Sealed TCG Low</th><th>Singles Market</th><th>Market spread</th><th>Market return</th><th>Low spread</th><th>Low return</th></tr>'+db.history.slice().reverse().map(h=>'<tr><td>'+h.time.slice(0,10)+'</td>'+cells(calc(r,h.values,h.direct,h.shipped,h.low,h.directLow))+'</tr>').join('')+'</table><details><summary>Single price history</summary>'+r.cards.map(c=>'<p>'+esc(c.name)+'<br>'+db.history.map(h=>h.time.slice(0,10)+' '+cash(r.issues.length?NaN:h.values[c.id+c.side])).join(' · ')+'</p>').join('')+'</details><h3>Possible bonuses · excluded</h3><table><tr><th>Card</th><th>Normal</th><th>Foil</th></tr>'+r.bonus.map(c=>'<tr><td>'+link(c.id,c.name)+'<br><small>'+esc(c.kind||'')+'</small></td><td>'+cash(v[c.id+'N'])+'</td><td>'+cash(v[c.id+'F'])+'</td></tr>').join('')+'</table>'
 modal.showModal()
 }
 async function load(){
 db=window.snapshot||await (await fetch(local?'/data':'./history.json',{cache:'no-store'})).json();if(!db.history)return
 let h=db.history.at(-1)
-rows=db.rows.map(r=>calc(r,h.values,h.direct,h.shipped))
-stats.innerHTML=['Matched editions','Singles ahead','Needs review'].map((t,i)=>'<article><small>'+t+'</small><strong>'+[rows.length,rows.filter(r=>r.g>0).length,rows.filter(r=>!isFinite(r.g)).length][i]+'</strong></article>').join('')
+rows=db.rows.map(r=>calc(r,h.values,h.direct,h.shipped,h.low,h.directLow))
 finish.length=1;for(let f of [...new Set(rows.map(r=>r.finish))].sort())finish.add(new Option(f,f))
 review.textContent=db.pending.length+' unmatched listings · '+db.missing.length+' unmatched drops · '+db.errors.length+' errors'
 queue.innerHTML=db.pending.map(x=>link(...x)).concat(db.missing.map(esc),db.errors.map(esc)).join('<br>')
@@ -50,11 +54,11 @@ draw()
 }
 async function poll(run=false){
 sync.disabled=true
-let s=!local?{status:'Saved market data',busy:false}:await (await fetch(run?'/sync':'/status',{method:run?'POST':'GET'})).json()
+let s=!local?{status:'Saved pricing data',busy:false}:await (await fetch(run?'/sync':'/status',{method:run?'POST':'GET'})).json()
 if(!s.busy){await load();sync.disabled=false}else setTimeout(()=>poll(),1000)
 note.textContent=s.status+' · Last snapshot '+(db?.history?new Date(db.history.at(-1).time).toLocaleString():'none')
 }
-const local=location.host==="127.0.0.1:4387";if(!local)sync.hidden=true;sync.onclick=()=>poll(true);for(let x of [q,filter,finish,sort])x.oninput=draw
+const local=location.host==="127.0.0.1:4387";if(!local)sync.hidden=true;sync.onclick=()=>poll(true);for(let x of [q,basis,filter,finish,sort])x.oninput=draw
 poll()
 </script>
 
