@@ -36,3 +36,5 @@ The Zeta Set booster (product 714891) uses a labelled estimated pack EV rather t
 Winter Diva's cached contents omitted Swan Song; the [official product listing](https://secretlair.wizards.com/us/product/1151103/secret-lair-x-hatsune-miku-winter-diva-en-foil-edition) confirms all six cards. So Salty's [five foil contents](https://articles.starcitygames.com/magic-the-gathering/magic-announces-special-secret-lair-drop-for-new-york-comic-con/) were manually reviewed. Remaining unmatched listings (including individual promos and replacement packs) stay visible in the review queue.
 
 The Sort editions menu supports Singles Market and Singles TCG Low in either price direction, independently of the spread comparison selectors. On desktop, click either singles column heading to sort by that price, and click again to reverse. Missing price totals always sort last.
+
+In an expanded edition, click Market each, Low each, Market total or Low total (EV contribution for randomized packs) to sort the included individual printings. Click again to reverse; missing prices remain last. The edition list and daily history are unchanged.
