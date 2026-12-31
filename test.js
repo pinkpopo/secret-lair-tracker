@@ -22,6 +22,27 @@ setImmediate(()=>{
  const expectedOrder=snapshotRows.sort((a,b)=>Number(Number.isFinite(b.lgl))-Number(Number.isFinite(a.lgl))||b.lgl-a.lgl).map(r=>r.id)
  assert.deepEqual(initialOrders,expectedOrder)
  ctx.singleBasis.value='market' // Explicitly exercise the alternative valuation below.
+ // Dashboard costs are editable and trends require real comparable dated observations.
+ const fixed={id:1,title:'Fixed',l:10000,bl:15000,b:18000},pack={id:2,title:'Pack',kind:'ev',l:2000,bl:3000,b:4000}
+ let opening=Array.from(ctx.overviewOpening([fixed,pack,{id:3,title:'Missing',l:100,bl:NaN}], 'low',.1,200,'net'))
+ assert.equal(opening.length,2);assert.equal(opening[0].net,3300);assert.equal(opening[0].roi,.33)
+ assert.equal(ctx.overviewOpening([fixed],'values',.1,200,'net')[0].net,6000)
+ assert.equal(ctx.overviewPrior([{time:'2026-12-30T12:00:00Z'}],'previous'),null)
+ const prior={time:'2026-12-23T23:00:00Z',low:{'11N':200,'11F':300,'12N':100,'13N':0,'1N':1000},values:{}}
+ const latest={time:'2026-12-30T12:00:00Z',low:{'11N':400,'11F':200,'12N':100,'13N':400,'1N':1400},values:{}}
+ assert.equal(ctx.overviewPrior([prior,latest],'7'),prior)
+ assert.equal(ctx.overviewPrior([prior,latest],'30'),null)
+ const cards=[{id:11,side:'N',name:'Card'},{id:11,side:'F',name:'Card'},{id:12,side:'N',name:'Flat'},{id:13,side:'N',name:'No baseline'}]
+ const trendDb={history:[prior,latest],rows:[{id:1,title:'First',issues:[],cards},{id:2,title:'Duplicate',issues:[],cards},{id:3,title:'Unmatched',issues:['missing'],cards:[{id:15,side:'N'}]}]}
+ const movers=ctx.overviewMovers(trendDb,'low',prior)
+ assert.equal(movers.cards.length,3);assert.equal(movers.cards.find(c=>c.side==='N'&&c.id===11).delta,200);assert.equal(movers.cards.find(c=>c.side==='F').delta,-100);assert.equal(movers.sealed.length,1)
+ ctx.overviewBasis.value='low';ctx.overviewFee.value='13';ctx.overviewCost.value='2';ctx.overviewPeriod.value='previous';ctx.overviewOrder.value='net'
+ ctx.location.hash='#overview';ctx.updateView()
+ assert.equal(ctx.overviewView.hidden,false);assert.equal(ctx.trackerView.hidden,true)
+ assert(ctx.overviewContent.innerHTML.includes('Fixed-content opening spreads'))
+ if(db.history.length===1)assert(ctx.overviewContent.innerHTML.includes('Only one pricing day is saved'))
+ ctx.location.hash='#tracker';ctx.updateView()
+ assert.equal(ctx.trackerView.hidden,false)
  assert(!db.rows.some(r=>/bundle/i.test(r.title)))
  const lands=db.rows.filter(r=>r.title.includes('Lands Under the Sea'))
  assert.equal(lands.length,2)

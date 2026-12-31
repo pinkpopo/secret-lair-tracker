@@ -31,13 +31,33 @@ main{padding-inline:16px}td,th{padding-inline:7px}
 @media(max-width:1020px){
 main{padding:20px 12px}h1{font-size:28px}header{gap:8px}nav,section{margin:16px 0;gap:8px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}nav input,nav #basis,nav #singleBasis{grid-column:1/-1}nav input,nav select{width:100%;min-width:0;font-size:16px;min-height:44px;padding:10px}nav #sort{grid-column:1/-1}article{min-width:0;padding:12px}article small{display:block;font-size:12px}strong{font-size:24px}#scroll{overflow:visible}#scroll table,#scroll tbody{display:block;width:100%;white-space:normal}#scroll thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}#list tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0;padding:12px;background:#19202d;border:1px solid #303a4c;border-radius:12px}#list td{display:block;text-align:left;min-width:0;padding:4px 6px;border:0;overflow-wrap:anywhere;font-size:16px}#list td:first-child{grid-column:1/-1;font-weight:700;padding-bottom:10px;border-bottom:1px solid #303a4c}#list td:first-child small{font-weight:400}#list td:not(:first-child)::before{display:block;color:#abb7cb;font-size:12px;font-weight:400}#list td:nth-child(2)::before{content:'Sealed Market'}#list td:nth-child(3)::before{content:'Sealed TCG Low'}#list td:nth-child(4)::before{content:'Singles Market / Pack EV'}#list td:nth-child(5)::before{content:'Singles TCG Low / Pack EV'}#list td:nth-child(6)::before{content:attr(data-label)}#list td:nth-child(7)::before{content:attr(data-label)}#list td:nth-child(8)::before{content:attr(data-label)}#list td:nth-child(9)::before{content:attr(data-label)}#list td:nth-child(n+6){background:#10141b;border-radius:6px}#list td small{font-size:11px}dialog{width:calc(100% - 16px);max-width:none;max-height:90dvh;padding:14px;margin:auto}dialog > button{position:sticky;top:0;min-width:44px;min-height:44px;z-index:1}#cardPrices .priceSort{min-height:44px;min-width:44px}dialog table{display:block;overflow-x:auto;max-width:100%}dialog td:first-child,dialog th:first-child{min-width:110px}dialog td,dialog th{padding:9px 6px}dialog h2{overflow-wrap:anywhere}#queue{overflow-wrap:anywhere}
 }
+/* Overview: keep the main tracker and dashboard independently navigable. */
+.view[hidden]{display:none!important}.viewTabs{display:flex;gap:8px;flex-wrap:wrap;margin:22px 0 14px}.viewTabs a{display:block;padding:9px 16px;border:1px solid #303a4c;border-radius:9px;color:#abb7cb;font-weight:650}.viewTabs a[aria-current="page"]{background:#83eac7;color:#112620;border-color:#83eac7}.overviewTitle{margin:20px 0 6px;font-size:28px}.overviewControls{display:flex;flex-wrap:wrap;gap:12px;margin:18px 0;align-items:end}.overviewControls label{font-size:13px;color:#abb7cb;display:flex;flex:1 1 160px;min-width:0;flex-direction:column;gap:5px}.overviewControls input,.overviewControls select{width:100%;min-width:0;min-height:44px}.overviewMetrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:18px 0}.overviewMetrics article{min-width:0}.overviewMetrics strong{font-size:26px;overflow-wrap:anywhere}.overviewMetrics small{display:block}.overviewGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:16px 0}.overviewPanel{background:#19202d;border:1px solid #303a4c;border-radius:12px;min-width:0;padding:16px}.overviewPanel.wide{grid-column:1/-1}.overviewPanel h3{font-size:17px;margin:0 0 4px}.overviewPanel p{font-size:13px;margin:6px 0 12px}.opportunityGrid{display:grid;gap:2px}.opportunityRow{display:grid;grid-template-columns:minmax(180px,2fr) repeat(4,minmax(78px,1fr));gap:10px;align-items:center;border-bottom:1px solid #303a4c;padding:11px 0}.opportunityRow:last-child{border:0}.opportunityRow small,.moverRow small{display:block;line-height:1.3}.opportunityRow .money{text-align:right}.overviewEdition{padding:0;border:0;background:none;color:#73e4bd;text-align:left;line-height:1.4;font-weight:650;overflow-wrap:anywhere}.overviewEdition:hover{text-decoration:underline}.moverRow{display:grid;grid-template-columns:minmax(0,1fr) minmax(70px,auto) minmax(70px,auto);gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid #303a4c}.moverRow:last-child{border:0}.moverRow .money{text-align:right}.moverIdentity{display:flex;align-items:center;gap:8px;min-width:0;overflow-wrap:anywhere}.moverIdentity img[hidden]{display:none}.moverIdentity img{width:32px;height:45px;object-fit:contain;border-radius:4px;flex:0 0 32px}.emptyTrend{padding:18px 4px;color:#abb7cb}.overviewFoot{font-size:13px;max-width:1000px}
+@media(max-width:1020px){.overviewMetrics{grid-template-columns:repeat(2,minmax(0,1fr))}.overviewGrid{grid-template-columns:minmax(0,1fr)}.overviewControls{gap:8px}.overviewPanel{padding:12px}.opportunityRow{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 12px;padding:14px 0}.opportunityRow .opportunityName{grid-column:1/-1}.opportunityRow .money{text-align:left}.moverRow{gap:6px;grid-template-columns:minmax(0,1fr) auto auto}.overviewMetrics strong{font-size:23px}}
+
 </style>
 <main><header><div><b>VAULT &nbsp; / &nbsp; MTG</b><h1>Secret Lair</h1></div><button id=sync>↻ Refresh prices</button></header>
-<p id=note></p><section id=stats></section>
+<div class="viewTabs"><a id=trackerTab href="#tracker" aria-current="page">Tracker</a><a id=overviewTab href="#overview">Overview</a></div>
+<p id=note></p>
+<div id=overviewView class="view" hidden>
+<h2 class="overviewTitle">Price overview</h2>
+<p>Current opening spreads and price movements from saved daily snapshots.</p>
+<div class="overviewControls">
+<label>Singles &amp; trend pricing<select id=overviewBasis><option value="low">TCG Low</option><option value="market">Market</option></select></label>
+<label>Trend window<select id=overviewPeriod><option value="previous">Previous snapshot</option><option value="7">7 days</option><option value="30">30 days</option><option value="first">Since first snapshot</option></select></label>
+<label>Estimated selling fees (%)<input id=overviewFee type=number min=0 max=100 step=0.5 value=13 inputmode=decimal></label>
+<label>Other costs per drop ($)<input id=overviewCost type=number min=0 step=0.5 value=2 inputmode=decimal></label>
+<label>Opening opportunities order<select id=overviewOrder><option value="net">Estimated net spread ($)</option><option value="roi">Estimated return (%)</option></select></label>
+</div>
+<div id=overviewMetrics class="overviewMetrics"></div>
+<div id=overviewContent class="overviewGrid"></div>
+<p class="overviewFoot">Illustrative estimates, not guaranteed profit. Sealed acquisition uses listed TCG Low; singles proceeds use your chosen price basis minus estimated fees and other costs. Return divides the estimated net spread by the sealed Low price. The initial 13% fee and $2 other costs are editable examples, not your actual costs. Change them to reflect selling fees, shipping, tax and supplies. Listed prices may be stale, lack buyers or have insufficient inventory. Bonus cards are excluded. Randomized pack EV is a probability-weighted average, not a guaranteed result. Price movements are not sales-volume measurements.</p>
+</div>
+<div id=trackerView class="view"><section id=stats></section>
 <nav><input id=q placeholder="Search drops or cards"><select id=basis aria-label="Spread comparison basis"><option value="low">Sort/filter by sealed TCG Low</option><option value="market">Sort/filter by sealed Market</option></select><select id=singleBasis aria-label="Singles valuation basis"><option value="low">Value singles by TCG Low</option><option value="market">Value singles by Market</option></select><select id=filter><option>All editions</option><option>Singles ahead</option><option>Sealed ahead</option><option>No comparison</option></select><select id=finish><option>All finishes</option></select><select id=sort aria-label="Sort editions"><option value="spread">Largest spread</option><option value="newest">Newest</option><option value="name">Name</option><option value="return">Highest %</option><option value="market-desc">Singles Market: high to low</option><option value="market-asc">Singles Market: low to high</option><option value="low-desc">Singles TCG Low: high to low</option><option value="low-asc">Singles TCG Low: low to high</option></select></nav>
 <small id=count></small><div id=scroll><table><thead><tr><th>Drop / edition</th><th>Sealed Market</th><th>Sealed TCG Low</th><th id=marketPriceHead scope="col"><button type="button" class="priceSort" id=marketPriceSort>Singles Market / EV ↕</button></th><th id=lowPriceHead scope="col"><button type="button" class="priceSort" id=lowPriceSort>Singles TCG Low / EV ↕</button></th><th id=marketSpreadHead>Market spread</th><th id=marketReturnHead>Market return</th><th id=lowSpreadHead>Low spread</th><th id=lowReturnHead>Low return</th></tr></thead><tbody id=list></tbody></table></div>
 <details><summary id=review></summary><div id=queue></div></details>
-<p>USD · Market and TCG Low via TCGCSV, with direct TCGplayer prices when available. Market is based on sales; Low is the reported lowest listing price, not a guaranteed executable or delivered price. Singles Market and Singles TCG Low separately sum the corresponding price for each included printing (or weight it by published pack odds for randomized EV). Sort by either singles price with the Sort editions dropdown or by clicking its desktop column heading; select again to reverse the direction. The singles valuation selector controls both spreads and returns; the sealed selector controls sorting, filters and the missing-comparison count. Returns divide by the corresponding sealed price. Missing prices stay blank. Dated Low + shipping offers are shown separately and excluded from both spreads. Older snapshots without TCG Low data show no Low comparison. Gross spreads exclude bonuses, fees, shipping and tax. Verify listings and printings before buying. Select a row for contents and daily history.</p></main>
+<p>USD · Market and TCG Low via TCGCSV, with direct TCGplayer prices when available. Market is based on sales; Low is the reported lowest listing price, not a guaranteed executable or delivered price. Singles Market and Singles TCG Low separately sum the corresponding price for each included printing (or weight it by published pack odds for randomized EV). Sort by either singles price with the Sort editions dropdown or by clicking its desktop column heading; select again to reverse the direction. The singles valuation selector controls both spreads and returns; the sealed selector controls sorting, filters and the missing-comparison count. Returns divide by the corresponding sealed price. Missing prices stay blank. Dated Low + shipping offers are shown separately and excluded from both spreads. Older snapshots without TCG Low data show no Low comparison. Gross spreads exclude bonuses, fees, shipping and tax. Verify listings and printings before buying. Select a row for contents and daily history.</p></div></main>
 <dialog id=modal><button onclick="modal.close()">×</button><div id=detail></div><div id=cardPreview hidden aria-hidden="true"></div></dialog>
 <script>
 let db,rows
@@ -94,6 +114,78 @@ count.textContent=show.length+' editions · comparing '+(market?'Market':'TCG Lo
 stats.innerHTML=['Matched editions',valuationLabel()+' ahead of sealed Market',valuationLabel()+' ahead of sealed Low', 'No comparison for selected basis'].map((t,i)=>'<article><small>'+t+'</small><strong>'+[rows.length,rows.filter(r=>comparison(r).g>0).length,rows.filter(r=>comparison(r).lg>0).length,rows.filter(r=>!Number.isFinite(spread(r))).length][i]+'</strong></article>').join('')
 list.innerHTML=show.map(r=>'<tr data-id="'+r.id+'"><td>'+esc(r.title)+'<br><small>'+esc(r.reason||r.date||'')+'</small></td>'+cells(r)+'</tr>').join('')
 }
+// Overview is derived entirely from the daily snapshots and current matched printings.
+function overviewPrior(history,period){
+ const latest=history.at(-1)
+ if(!latest||history.length<2)return null
+ if(period==='first')return history[0]
+ if(period==='previous')return history.at(-2)
+ const cutoff=Date.parse(latest.time.slice(0,10))-Number(period)*86400000
+ return history.slice(0,-1).reverse().find(h=>Date.parse(h.time.slice(0,10))<=cutoff)||null
+}
+function overviewMovers(db,metric,prior){
+ if(!prior)return {cards:[],sealed:[]}
+ const latest=db.history.at(-1),a=prior[metric]||{},b=latest[metric]||{},unique=new Map()
+ const change=(key,info)=>{const old=a[key],now=b[key];return Number.isFinite(old)&&old>=100&&Number.isFinite(now)&&now>0?{...info,old,now,delta:now-old,rate:(now-old)/old}:null}
+ for(const r of db.rows)if(!r.issues.length)for(const c of r.cards){
+  const key=c.id+c.side
+  if(Number.isSafeInteger(c.id)&&!unique.has(key))unique.set(key,change(key,{...c,edition:r.title}))
+ }
+ return {cards:[...unique.values()].filter(Boolean),sealed:db.rows.map(r=>change(r.id+'N',{id:r.id,name:r.title})).filter(Boolean)}
+}
+function overviewOpening(rows,metric,fee,cost,order){
+ return rows.filter(r=>Number.isFinite(r.l)&&r.l>0&&Number.isFinite(metric==='low'?r.bl:r.b)).map(r=>{
+  const singles=metric==='low'?r.bl:r.b,gross=singles-r.l,net=singles*(1-fee)-r.l-cost
+  return {...r,singles,gross,net,roi:net/r.l}
+ }).sort((a,b)=>(order==='roi'?b.roi-a.roi:b.net-a.net)||b.net-a.net||a.title.localeCompare(b.title))
+}
+const signedCash=n=>(n>0?'+':'')+cash(n)
+const signedPct=n=>(n>0?'+':'')+pct(n)
+function openingRows(items){
+ if(!items.length)return '<div class="emptyTrend">No positive estimated spread with the selected costs.</div>'
+ return '<div class="opportunityGrid">'+items.slice(0,10).map(r=>'<div class="opportunityRow"><div class="opportunityName"><button class="overviewEdition" data-edition="'+r.id+'">'+esc(r.title)+'</button><small>Gross spread '+signedCash(r.gross)+(r.kind==='ev'?' · randomized EV':'')+'</small></div><div class="money"><small>Sealed Low</small>'+cash(r.l)+'</div><div class="money"><small>Singles '+(r.kind==='ev'?'EV':'value')+'</small>'+cash(r.singles)+'</div><div class="money"><small>After costs</small><b class="'+tone(r.net)+'">'+signedCash(r.net)+'</b></div><div class="money"><small>Return</small><b class="'+tone(r.roi)+'">'+signedPct(r.roi)+'</b></div></div>').join('')+'</div>'
+}
+function moverRows(items,direction,card){
+ const ranked=items.filter(c=>direction*c.delta>0).sort((a,b)=>direction*(b.delta-a.delta)||direction*(b.rate-a.rate)).slice(0,10)
+ if(!ranked.length)return '<div class="emptyTrend">No '+(direction>0?'rising':'falling')+' prices in this comparison.</div>'
+ return ranked.map(c=>'<div class="moverRow"><div class="moverIdentity">'+(card?'<img loading="lazy" alt="" src="https://tcgplayer-cdn.tcgplayer.com/product/'+c.id+'_200w.jpg" onerror="this.hidden=true"><div>'+link(c.id,c.name)+'<small>'+esc(c.treatment||(c.side==='F'?'Foil':'Nonfoil'))+'</small></div>':'<button class="overviewEdition" data-edition="'+c.id+'">'+esc(c.name)+'</button>')+'</div><div class="money"><small>Now</small>'+cash(c.now)+'<small>Was '+cash(c.old)+'</small></div><div class="money"><b class="'+tone(c.delta)+'">'+signedCash(c.delta)+'</b><small class="'+tone(c.delta)+'">'+signedPct(c.rate)+'</small></div></div>').join('')
+}
+function overviewPanel(title,description,body,wide=false){return '<div class="overviewPanel'+(wide?' wide':'')+'"><h3>'+title+'</h3>'+ (description?'<p>'+description+'</p>':'')+body+'</div>'}
+function drawOverview(){
+ if(!db||!rows)return
+ const low=overviewBasis.value!=='market',metric=low?'low':'values',label=low?'TCG Low':'Market'
+ const fee=Math.min(100,Math.max(0,Number(overviewFee.value)||0))/100,cost=Math.max(0,Number(overviewCost.value)||0)*100
+ const opening=overviewOpening(rows,metric,fee,cost,overviewOrder.value)
+ const fixed=opening.filter(r=>r.kind!=='ev'),positive=fixed.filter(r=>r.net>0),packs=opening.filter(r=>r.kind==='ev')
+ const latest=db.history.at(-1),prior=overviewPrior(db.history,overviewPeriod.value||'previous')
+ const movers=overviewMovers(db,metric,prior)
+ const stats=[['Fixed editions compared',fixed.length],['Positive after estimated costs',positive.length],['Largest estimated net spread',positive.length?cash(Math.max(...positive.map(r=>r.net))):'—'],['Daily snapshots saved',db.history.length]]
+ overviewMetrics.innerHTML=stats.map(([name,value])=>'<article><small>'+name+'</small><strong>'+value+'</strong></article>').join('')
+ const coverage='Based on '+latest.time.slice(0,10)+' UTC · '+label+' singles minus sealed TCG Low, '+(fee*100).toFixed(1)+'% fee and '+cash(cost)+' other costs.'
+ let content=overviewPanel('Fixed-content opening spreads',coverage,openingRows(positive),true)
+ content+=overviewPanel('Randomized pack expected value','Riskier: estimated average across randomized contents, not a guaranteed return.',openingRows(packs.filter(r=>r.net>0)),true)
+ if(!prior){
+  content+=overviewPanel('Price trends','', '<div class="emptyTrend">'+(db.history.length<2?'Only one pricing day is saved ('+latest.time.slice(0,10)+' UTC). Rising and falling prices will appear after a second daily snapshot.':'Not enough dated snapshots for this window. Choose Previous snapshot or Since first snapshot.')+'</div>',true)
+ }else{
+  const dates=prior.time.slice(0,10)+' → '+latest.time.slice(0,10)+' UTC · '+label+' · ranked by dollar change; baseline at least $1.'
+  const counts=movers.cards.reduce((a,c)=>(a[c.delta>0?0:c.delta<0?1:2]++,a),[0,0,0])
+  content+=overviewPanel('Singles price breadth',dates,'<div class="overviewMetrics"><article><small>Rising</small><strong class="up">'+counts[0]+'</strong></article><article><small>Falling</small><strong class="down">'+counts[1]+'</strong></article><article><small>Unchanged</small><strong>'+counts[2]+'</strong></article><article><small>Comparable printings</small><strong>'+movers.cards.length+'</strong></article></div>',true)
+  content+=overviewPanel('Cards on the rise',dates,moverRows(movers.cards,1,true))+overviewPanel('Cards falling',dates,moverRows(movers.cards,-1,true))
+  content+=overviewPanel('Sealed editions rising',dates,moverRows(movers.sealed,1,false))+overviewPanel('Sealed editions falling',dates,moverRows(movers.sealed,-1,false))
+ }
+ overviewContent.innerHTML=content
+}
+function updateView(){
+ const isOverview=location.hash==='#overview'
+ trackerView.hidden=isOverview;overviewView.hidden=!isOverview
+ trackerTab.setAttribute('aria-current',isOverview?'false':'page')
+ overviewTab.setAttribute('aria-current',isOverview?'page':'false')
+ if(isOverview)drawOverview()
+}
+overviewContent.onclick=e=>{const button=e.target.closest('button[data-edition]');if(button)openEdition(button.dataset.edition)}
+for(const control of [overviewBasis,overviewPeriod,overviewFee,overviewCost,overviewOrder])control.oninput=drawOverview
+window.onhashchange=updateView
+
 // The individual-printing sort is independent of the edition list and resets when opening a drop.
 let detailSort
 function cardPrices(r,h){
@@ -193,8 +285,9 @@ detail.onclick=e=>{
   b.textContent=label+' '+(active?(asc?'↑':'↓'):'↕')
  }
 }
-list.onclick=e=>{
-let r=rows.find(x=>x.id==e.target.closest('tr')?.dataset.id);if(!r)return
+list.onclick=e=>openEdition(e.target.closest('tr')?.dataset.id)
+function openEdition(editionId){
+let r=rows.find(x=>x.id==editionId);if(!r)return
 let h=db.history.at(-1),v=r.issues.length?{}:h.values,w=r.issues.length?{}:(h.low||{})
 hideCardPreview()
 detailSort={r,h,key:null,direction:-1,treatment:''}
@@ -209,6 +302,7 @@ finish.length=1;for(let f of [...new Set(rows.map(r=>r.finish))].sort())finish.a
 review.textContent=db.pending.length+' unmatched listings · '+db.missing.length+' unmatched drops · '+db.errors.length+' errors'
 queue.innerHTML=db.pending.map(x=>link(...x)).concat(db.missing.map(esc),db.errors.map(esc)).join('<br>')
 draw()
+updateView()
 }
 async function poll(run=false){
 sync.disabled=true
@@ -217,6 +311,7 @@ if(!s.busy){await load();sync.disabled=false}else setTimeout(()=>poll(),1000)
 note.textContent=s.status+' · Last snapshot '+(db?.history?new Date(db.history.at(-1).time).toLocaleString():'none')
 }
 const local=location.host==="127.0.0.1:4387";if(!local)sync.hidden=true;sync.onclick=()=>poll(true);for(let x of [q,basis,singleBasis,filter,finish,sort])x.oninput=draw
+updateView()
 poll()
 </script>
 
