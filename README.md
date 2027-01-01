@@ -58,3 +58,5 @@ Add duplicates by choosing the same printing or use the +/− quantity buttons. 
 The collector-number field filters already loaded printings instantly. Tap Search to query Scryfall by collector number (with optional card name and set code), including printings beyond the loaded page. Next card and Clear batch reset the number filter.
 
 Batch items occupy one compact row. Tap the card name to see full printing details and edit original values. Quantity and remove controls remain on the row. ~ marks fallback values and totals containing them; unrelated tracker spreads are unchanged.
+
+Search results link to the exact Scryfall printing and, where a reliable English TCGplayer product ID exists, its TCGplayer page with finish selected. The links open separately without changing the buy batch. Sealed results link directly to TCGplayer.
