@@ -62,10 +62,30 @@ function totals(){
  else msg.textContent='Enter the seller’s asking price to compare estimated profit and ROI.';
  persist();
 }
-function drawCart(){const parent=$('buyCart');parent.replaceChildren();if(!items.length)parent.append(el('p','Your batch is empty.'));for(const i of items){const row=el('div',undefined,'buyLine'),identity=el('div',undefined,'buyIdentity');let name=el('b',i.name);if(i.link){try{const u=new URL(i.link);if(u.protocol==='https:'&&['scryfall.com','www.tcgplayer.com'].includes(u.hostname)){name=el('a',i.name);name.href=u.href;name.target='_blank';name.rel='noopener noreferrer'}}catch(e){}}identity.append(name,el('small',`${i.type==='sealed'?'Sealed':'Single'} · ${i.detail||''} · ${i.source||'Manual'}`));
- const q=el('label',undefined,'buyField'),controls=el('div',undefined,'buyQty'),qi=el('input');qi.type='number';qi.min='1';qi.step='1';qi.value=i.qty;qi.setAttribute('aria-label','Quantity for '+i.name);const minus=el('button','−','buySecondary'),plus=el('button','+');minus.type=plus.type='button';minus.setAttribute('aria-label','Decrease '+i.name+' quantity');plus.setAttribute('aria-label','Increase '+i.name+' quantity');controls.append(minus,qi,plus);q.append('Qty',controls);
- const field=(label,key)=>{const p=el('label',undefined,'buyField'),pi=el('input');pi.type='number';pi.min='0';pi.step='.01';pi.value=i[key]??'';pi.inputMode='decimal';p.append(label,pi);pi.oninput=()=>{i[key]=pi.value;totals()};return p};
- const update=()=>{i.qty=qi.value;totals()};qi.oninput=update;minus.onclick=()=>{qi.value=Math.max(1,(qty(qi.value)||1)-1);update()};plus.onclick=()=>{qi.value=Math.min(100000,(qty(qi.value)||1)+1);update()};const remove=el('button','Remove','buySecondary');remove.type='button';remove.onclick=()=>{items=items.filter(v=>v.uid!==i.uid);drawCart()};row.append(identity,q,field('Market each ($)','market'),field('Low each ($)','low'),remove);parent.append(row)}totals()}
+function openBatchItem(i){
+ const modal=$('buyEditModal');modal.replaceChildren();
+ const heading=el('h3',i.name),details=el('small',[i.type==='sealed'?'Sealed':'Single',i.detail,i.source].filter(Boolean).join(' · '));
+ modal.append(heading,details);
+ if(i.link){try{const u=new URL(i.link);if(u.protocol==='https:'&&['scryfall.com','www.tcgplayer.com'].includes(u.hostname)){const link=el('a','View printing ↗');link.href=u.href;link.target='_blank';link.rel='noopener noreferrer';const p=el('p');p.append(link);modal.append(p)}}catch(e){}}
+ const form=el('form'),fields=el('div',undefined,'buyEditFields'),inputs={};
+ for(const [label,key,min,step] of [['Quantity','qty',1,1],['Market each ($)','market',0,.01],['Low each ($)','low',0,.01]]){const wrap=el('label',undefined,'buyField'),input=el('input');input.type='number';input.min=String(min);input.step=String(step);input.value=i[key]??'';input.inputMode=key==='qty'?'numeric':'decimal';input.required=key==='qty';wrap.append(label,input);fields.append(wrap);inputs[key]=input}
+ const actions=el('div',undefined,'buyActions'),cancel=el('button','Cancel','buySecondary'),save=el('button','Save');cancel.type='button';cancel.onclick=()=>modal.close();save.type='submit';actions.append(cancel,save);form.append(fields,actions);modal.append(form);
+ form.onsubmit=e=>{e.preventDefault();const n=qty(inputs.qty.value);if(!n){inputs.qty.setCustomValidity('Enter a whole quantity from 1 to 100,000.');inputs.qty.reportValidity();return}i.qty=n;i.market=inputs.market.value;i.low=inputs.low.value;modal.close();drawCart()};inputs.qty.oninput=()=>inputs.qty.setCustomValidity('');modal.showModal();
+}
+function drawCart(){
+ const parent=$('buyCart');parent.replaceChildren();
+ if(!items.length)parent.append(el('p','Your batch is empty.'));
+ else {const head=el('div',undefined,'buyCartHeader');for(const h of ['Card / item','Qty','Market','Low',''])head.append(el('span',h));parent.append(head)}
+ for(const i of items){
+  const row=el('div',undefined,'buyLine'),name=el('button',i.name,'buyItemName');name.type='button';name.title=[i.name,i.detail,i.source].filter(Boolean).join(' · ');name.setAttribute('aria-label','Edit '+i.name+(i.detail?' · '+i.detail:''));name.onclick=()=>openBatchItem(i);
+  const controls=el('div',undefined,'buyQty'),minus=el('button','−','buySecondary'),q=el('span',String(i.qty),'buyQtyValue'),plus=el('button','+');
+  minus.type=plus.type='button';minus.setAttribute('aria-label','Decrease '+i.name+' quantity');plus.setAttribute('aria-label','Increase '+i.name+' quantity');q.setAttribute('aria-label','Quantity for '+i.name);controls.append(minus,q,plus);
+  const update=()=>{q.textContent=String(i.qty);q.title='Quantity: '+i.qty;minus.disabled=(qty(i.qty)||1)<=1;plus.disabled=(qty(i.qty)||1)>=100000;totals()};minus.disabled=(qty(i.qty)||1)<=1;plus.disabled=(qty(i.qty)||1)>=100000;minus.onclick=()=>{i.qty=Math.max(1,(qty(i.qty)||1)-1);update()};plus.onclick=()=>{i.qty=Math.min(100000,(qty(i.qty)||1)+1);update()};
+  const market=el('span',cash(amount(i.market)),'buyAmount'),low=el('span',cash(amount(i.low)),'buyAmount');market.title='Market each: '+market.textContent;low.title='TCG Low each: '+low.textContent;market.setAttribute('aria-label',market.title);low.setAttribute('aria-label',low.title);
+  const remove=el('button','×','buyRemove');remove.type='button';remove.setAttribute('aria-label','Remove '+i.name);remove.onclick=()=>{items=items.filter(v=>v.uid!==i.uid);drawCart()};
+  row.append(name,controls,market,low,remove);parent.append(row)
+ }totals()
+}
 function add(item,render=true){const match=item.key&&items.find(i=>i.key===item.key);if(match&&qty(match.qty)&&qty(Number(match.qty)+Number(item.qty)))match.qty=Number(match.qty)+Number(item.qty);else items.push({...item,uid:++serial});if(render)drawCart()}
 async function snapshotPrices(c,finish){const ref=printingKey(c,finish);if(!ref)return null;const h=tracker?.history?.at(-1),fallback=[h?.values?.[ref.key]??null,h?.low?.[ref.key]??null];try{if(!priceManifest)priceManifest=fetch('./buy-prices/manifest.json').then(r=>{if(!r.ok)throw Error('Price cache unavailable');return r.json()}).catch(()=>null);const manifest=await priceManifest;if(manifest&&$('buyKind').value==='single')$('buyLookupNote').textContent='TCGCSV cache '+manifest.generatedAt.slice(0,10)+' UTC'+(manifest.missing?' · '+manifest.missing+' sets unavailable':'')+' · Daily estimates, not live listings.';if(manifest?.shards?.includes(ref.shard)){if(!priceShards.has(ref.shard))priceShards.set(ref.shard,fetch('./buy-prices/'+ref.shard+'.json').then(r=>{if(!r.ok)throw Error('Price data unavailable');return r.json()}).catch(()=>null));const shard=await priceShards.get(ref.shard);const values=shard?.[ref.key];if(values)return values}}catch(e){}return fallback.some(v=>v!==null)?fallback:null}
 function status(msg){$('buyStatus').textContent=msg}

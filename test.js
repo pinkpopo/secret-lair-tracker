@@ -400,3 +400,26 @@ testSinglesLow().catch(e=>{console.error(e);process.exitCode=1})
  assert.equal(collectorNumber('0286'), '286');assert.equal(collectorNumber('286/300'),'286');assert.equal(collectorNumber('R 0286'), '286');assert.equal(collectorNumber('#00123a'),'123a');assert.equal(collectorNumber('BLC-129'),'blc-129');assert(matchCollector({collector_number:'123a'},'123a'));assert(!matchCollector({collector_number:'123a'},'123'));assert(matchCollector({collector_number:'0286'},'286'));
  console.log('Buy calculator math, import and collector number tests passed');
 }
+
+// Compact batch rows preserve all actions without needing multi-line item forms.
+{
+ class FakeElement {
+  constructor(tag){this.tagName=tag;this.children=[];this.value='';this.textContent='';this.className='';this.options=[]}
+  append(...children){this.children.push(...children)}
+  replaceChildren(...children){this.children=[...children]}
+  setAttribute(k,v){this[k]=v}
+  showModal(){this.open=true}
+  close(){this.open=false}
+  setCustomValidity(){}
+  reportValidity(){}
+ }
+ const elements=new Map(),get=id=>{if(!elements.has(id))elements.set(id,new FakeElement('div'));return elements.get(id)};
+ for(const [id,value] of Object.entries({buyKind:'single',buyValuation:'low',buyFees:'13',buyDiscount:'10',buySingleCost:'0',buySealedCost:'0',buyOtherCost:'0',buyTarget:'20',buyAsk:'',buyManualName:'Sol Ring',buyManualQty:'2',buyManualPrice:'1.50',buyManualLow:'0.94',buyManualType:'single'}))get(id).value=value;
+ const ui={document:{getElementById:get,createElement:tag=>new FakeElement(tag)},Option:function(text,value){this.text=text;this.value=value},window:{},URL,localStorage:{getItem:()=>null,setItem(){}},console};
+ vm.runInNewContext(fs.readFileSync('buy.js','utf8'),ui);
+ get('buyManualAdd').onclick();let row=get('buyCart').children[1];assert.equal(row.className,'buyLine');assert.equal(row.children.length,5);assert.equal(row.children[0].textContent,'Sol Ring');assert.equal(row.children[2].textContent,'$1.50');assert.equal(row.children[3].textContent,'$0.94');assert.equal(get('buyQuickMarket').textContent,'Market $3.00');assert.equal(get('buyQuickLow').textContent,'Low $1.88');
+ row.children[1].children[2].onclick();assert.equal(row.children[1].children[1].textContent,'3');assert.equal(get('buyQuickMarket').textContent,'Market $4.50');
+ row.children[0].onclick();const modal=get('buyEditModal');assert(modal.open);const form=modal.children.at(-1),fields=form.children[0];fields.children[1].children[1].value='2.00';form.onsubmit({preventDefault(){}});assert.equal(modal.open,false);assert.equal(get('buyQuickMarket').textContent,'Market $6.00');row=get('buyCart').children[1];assert.equal(row.children[2].textContent,'$2.00');
+ row.children[4].onclick();assert.equal(get('buyQuickMarket').textContent,'Market —');assert.equal(get('buyCart').children[0].textContent,'Your batch is empty.');
+ console.log('Compact batch row interaction tests passed');
+}
