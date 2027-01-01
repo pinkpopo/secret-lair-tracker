@@ -386,11 +386,20 @@ testSinglesLow().catch(e=>{console.error(e);process.exitCode=1})
 
 // Mixed-lot calculator: exact prices, fees, quantity and ROI breakpoints.
 {
- const {calculate,totalFor,parseBulk,cardItem,printingKey,collectorNumber,matchCollector,csvCell}=require('./buy.js');const {ingest,shardId}=require('./build-buy-prices.js');
+ const {calculate,totalFor,effectivePrice,parseBulk,cardItem,printingKey,collectorNumber,matchCollector,csvCell}=require('./buy.js');const {ingest,shardId}=require('./build-buy-prices.js');
  const s={fees:'13',discount:'10',singleCost:'0.50',sealedCost:'3',otherCost:'2',target:'20'};
  const lot=[{type:'single',qty:4,low:10,market:12},{type:'sealed',qty:1,low:60,market:70}];assert.equal(totalFor(lot,'market').gross,11800);assert.equal(totalFor(lot,'low').gross,10000);
  const c=calculate(lot,s);assert.equal(c.gross,10000);assert.equal(c.realized,9000);assert.equal(c.estimatedFees,1170);assert.equal(c.costs,700);assert.equal(c.net,7130);assert.equal(c.offer(20),5941);assert.equal(c.offer(0),7130);
  assert.equal(calculate([...lot,{type:'single',qty:1,low:''}],s).net,null);
+ const onlyMarket={type:'single',qty:2,market:7.50,low:''},onlyLow={type:'sealed',qty:1,market:'',low:20};
+ assert.deepEqual(effectivePrice(onlyMarket,'low'),{cents:750,fallback:true});
+ assert.deepEqual(effectivePrice(onlyLow,'market'),{cents:2000,fallback:true});
+ assert.deepEqual(effectivePrice({market:0,low:5},'market'),{cents:0,fallback:false});
+ assert.deepEqual(effectivePrice({market:'',low:''},'market'),{cents:null,fallback:false});
+ assert.deepEqual(totalFor([onlyMarket,onlyLow],'market'),{missing:0,gross:3500,estimated:1});
+ assert.deepEqual(totalFor([onlyMarket,onlyLow],'low'),{missing:0,gross:3500,estimated:1});
+ assert.equal(calculate([onlyMarket,onlyLow],s).estimated,1);
+ assert(Number.isFinite(calculate([onlyMarket,onlyLow],s).net));
  assert.equal(calculate(lot,{...s,fees:'101'}).offer(0),null);
  assert.equal(calculate(lot,{...s,otherCost:'999'}).offer(0),null);
  assert.equal(parseBulk('Card\t3\t2.50\t2\tsingle\nBox\t2\t40\t35\tsealed','manual')[1].type,'sealed');
@@ -399,4 +408,29 @@ testSinglesLow().catch(e=>{console.error(e);process.exitCode=1})
  assert.equal(cardItem(card,'foil',[450,300]).market,4.5);assert.equal(cardItem(card,'foil',[450,300]).low,3);assert.equal(cardItem(card,'etched').low,'');assert.equal(cardItem(card,'foil').market,'');assert.equal(printingKey({...card,tcgplayer_id:228720},'foil').key,'228720F');assert.equal(printingKey({...card,lang:'ja',tcgplayer_id:228720},'foil'),null);const shards={};ingest(shards,[{productId:228720,subTypeName:'Foil',marketPrice:14.64,lowPrice:73.10},{productId:228720,subTypeName:'Normal',marketPrice:10.17,lowPrice:null}]);assert.deepEqual(shards[shardId(228720)],{'228720F':[1464,7310],'228720N':[1017,null]});assert.equal(csvCell('=2+2'),"\"'=2+2\"");
  assert.equal(collectorNumber('0286'), '286');assert.equal(collectorNumber('286/300'),'286');assert.equal(collectorNumber('R 0286'), '286');assert.equal(collectorNumber('#00123a'),'123a');assert.equal(collectorNumber('BLC-129'),'blc-129');assert(matchCollector({collector_number:'123a'},'123a'));assert(!matchCollector({collector_number:'123a'},'123'));assert(matchCollector({collector_number:'0286'},'286'));
  console.log('Buy calculator math, import and collector number tests passed');
+}
+
+// Compact batch rows preserve all actions without needing multi-line item forms.
+{
+ class FakeElement {
+  constructor(tag){this.tagName=tag;this.children=[];this.value='';this.textContent='';this.className='';this.options=[]}
+  append(...children){this.children.push(...children)}
+  replaceChildren(...children){this.children=[...children]}
+  setAttribute(k,v){this[k]=v}
+  showModal(){this.open=true}
+  close(){this.open=false}
+  setCustomValidity(){}
+  reportValidity(){}
+ }
+ const elements=new Map(),get=id=>{if(!elements.has(id))elements.set(id,new FakeElement('div'));return elements.get(id)};
+ for(const [id,value] of Object.entries({buyKind:'single',buyValuation:'low',buyFees:'13',buyDiscount:'10',buySingleCost:'0',buySealedCost:'0',buyOtherCost:'0',buyTarget:'20',buyAsk:'',buyManualName:'Sol Ring',buyManualQty:'2',buyManualPrice:'1.50',buyManualLow:'0.94',buyManualType:'single'}))get(id).value=value;
+ const ui={document:{getElementById:get,createElement:tag=>new FakeElement(tag)},Option:function(text,value){this.text=text;this.value=value},window:{},URL,localStorage:{getItem:()=>null,setItem(){}},console};
+ vm.runInNewContext(fs.readFileSync('buy.js','utf8'),ui);
+ get('buyManualAdd').onclick();let row=get('buyCart').children[1];assert.equal(row.className,'buyLine');assert.equal(row.children.length,5);assert.equal(row.children[0].textContent,'Sol Ring');assert.equal(row.children[2].textContent,'$1.50');assert.equal(row.children[3].textContent,'$0.94');assert.equal(get('buyQuickMarket').textContent,'Market $3.00');assert.equal(get('buyQuickLow').textContent,'Low $1.88');
+ row.children[1].children[2].onclick();assert.equal(row.children[1].children[1].textContent,'3');assert.equal(get('buyQuickMarket').textContent,'Market $4.50');
+ row.children[0].onclick();const modal=get('buyEditModal');assert(modal.open);const form=modal.children.at(-1),fields=form.children[0];fields.children[1].children[1].value='2.00';form.onsubmit({preventDefault(){}});assert.equal(modal.open,false);assert.equal(get('buyQuickMarket').textContent,'Market $6.00');row=get('buyCart').children[1];assert.equal(row.children[2].textContent,'$2.00');
+ row.children[4].onclick();assert.equal(get('buyQuickMarket').textContent,'Market —');assert.equal(get('buyCart').children[0].textContent,'Your batch is empty.');
+ get('buyManualName').value='Only Market';get('buyManualQty').value='2';get('buyManualPrice').value='5';get('buyManualLow').value='';get('buyManualAdd').onclick();row=get('buyCart').children[1];assert.equal(row.children[3].textContent,'~$5.00');assert.equal(get('buyQuickLow').textContent,'Low ~$10.00');assert.equal(get('buyQuickMarket').textContent,'Market $10.00');
+ row.children[0].onclick();const fallbackForm=modal.children.at(-1),fallbackFields=fallbackForm.children[0];assert.equal(fallbackFields.children[2].children[1].value,'');assert.equal(fallbackFields.children[2].children[1].placeholder,'~$5.00');fallbackFields.children[2].children[1].value='4';fallbackForm.onsubmit({preventDefault(){}});assert.equal(get('buyQuickLow').textContent,'Low $8.00');
+ console.log('Compact batch row interaction tests passed');
 }
