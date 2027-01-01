@@ -41,6 +41,9 @@ jobs:
           git push
           mkdir public
           cp index.html buy.js history.json public/
+          script_hash=$(sha256sum buy.js | cut -c1-12)
+          cp buy.js "public/buy-${script_hash}.js"
+          sed -i "s|src=\"buy.js\"|src=\"buy-${script_hash}.js\"|" public/index.html
           if [ -f buy-prices/manifest.json ]; then cp -r buy-prices public/; fi
       - uses: actions/upload-pages-artifact@v3
         with:
