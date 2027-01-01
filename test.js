@@ -386,7 +386,7 @@ testSinglesLow().catch(e=>{console.error(e);process.exitCode=1})
 
 // Mixed-lot calculator: exact prices, fees, quantity and ROI breakpoints.
 {
- const {calculate,totalFor,effectivePrice,parseBulk,cardItem,printingKey,collectorNumber,matchCollector,csvCell}=require('./buy.js');const {ingest,shardId}=require('./build-buy-prices.js');
+ const {calculate,totalFor,effectivePrice,parseBulk,cardItem,printingKey,collectorNumber,matchCollector,scryfallLink,tcgProductLink,lookupLinks,csvCell}=require('./buy.js');const {ingest,shardId}=require('./build-buy-prices.js');
  const s={fees:'13',discount:'10',singleCost:'0.50',sealedCost:'3',otherCost:'2',target:'20'};
  const lot=[{type:'single',qty:4,low:10,market:12},{type:'sealed',qty:1,low:60,market:70}];assert.equal(totalFor(lot,'market').gross,11800);assert.equal(totalFor(lot,'low').gross,10000);
  const c=calculate(lot,s);assert.equal(c.gross,10000);assert.equal(c.realized,9000);assert.equal(c.estimatedFees,1170);assert.equal(c.costs,700);assert.equal(c.net,7130);assert.equal(c.offer(20),5941);assert.equal(c.offer(0),7130);
@@ -407,7 +407,16 @@ testSinglesLow().catch(e=>{console.error(e);process.exitCode=1})
  const card={id:'abc',set:'cmm',set_name:'Commander Masters',collector_number:'123',name:'Card',lang:'en',prices:{usd:'2.50',usd_foil:'4.50',usd_etched:null}};
  assert.equal(cardItem(card,'foil',[450,300]).market,4.5);assert.equal(cardItem(card,'foil',[450,300]).low,3);assert.equal(cardItem(card,'etched').low,'');assert.equal(cardItem(card,'foil').market,'');assert.equal(printingKey({...card,tcgplayer_id:228720},'foil').key,'228720F');assert.equal(printingKey({...card,lang:'ja',tcgplayer_id:228720},'foil'),null);const shards={};ingest(shards,[{productId:228720,subTypeName:'Foil',marketPrice:14.64,lowPrice:73.10},{productId:228720,subTypeName:'Normal',marketPrice:10.17,lowPrice:null}]);assert.deepEqual(shards[shardId(228720)],{'228720F':[1464,7310],'228720N':[1017,null]});assert.equal(csvCell('=2+2'),"\"'=2+2\"");
  assert.equal(collectorNumber('0286'), '286');assert.equal(collectorNumber('286/300'),'286');assert.equal(collectorNumber('R 0286'), '286');assert.equal(collectorNumber('#00123a'),'123a');assert.equal(collectorNumber('BLC-129'),'blc-129');assert(matchCollector({collector_number:'123a'},'123a'));assert(!matchCollector({collector_number:'123a'},'123'));assert(matchCollector({collector_number:'0286'},'286'));
- console.log('Buy calculator math, import and collector number tests passed');
+ const linked={...card,tcgplayer_id:228720,tcgplayer_etched_id:300001,scryfall_uri:'https://scryfall.com/card/cmm/123/card'};
+ assert.equal(scryfallLink(linked),'https://scryfall.com/card/cmm/123/card');
+ assert.equal(lookupLinks(linked,['foil'])[1].href,'https://www.tcgplayer.com/product/228720?Printing=Foil&Language=English');
+ assert.equal(lookupLinks(linked,['nonfoil'])[1].href,'https://www.tcgplayer.com/product/228720?Printing=Normal&Language=English');
+ assert.equal(lookupLinks(linked,['etched'])[1].href,'https://www.tcgplayer.com/product/300001?Language=English');
+ assert.equal(lookupLinks({...linked,lang:'ja'},['foil']).length,1);
+ assert.equal(lookupLinks({...linked,tcgplayer_id:null},['foil']).length,1);
+ assert.equal(scryfallLink({scryfall_uri:'https://evil.example/card/x'}),null);
+ assert.equal(tcgProductLink(12),'https://www.tcgplayer.com/product/12');
+ console.log('Buy calculator math, import, collector number and printing link tests passed');
 }
 
 // Compact batch rows preserve all actions without needing multi-line item forms.
