@@ -60,3 +60,11 @@ The collector-number field filters already loaded printings instantly. Tap Searc
 Batch items occupy one compact row. Tap the card name to see full printing details and edit original values. Quantity and remove controls remain on the row. ~ marks fallback values and totals containing them; unrelated tracker spreads are unchanged.
 
 Search results link to the exact Scryfall printing and, where a reliable English TCGplayer product ID exists, its TCGplayer page with finish selected. The links open separately without changing the buy batch. Sealed results link directly to TCGplayer.
+
+### Riftbound singles
+
+Open the **Riftbound** tab for a mobile-first search across all printings in the free [RiftHunt catalog](https://rifthunt.com/api/). Filter by name, collector number, set, rarity or finish. Each printing and finish is independent (including promos and alt art). The initial list uses the latest published daily snapshot; tapping an exact result queries RiftHunt's documented individual-printing endpoint and displays the provider's price update time. Its data updates daily, not each time an item is listed or sold. A failed or older response leaves the saved price visible, labeled as such. The exact TCGplayer link allows checking current listings and recent sales directly; individual transactions are not available in the free feed used here.
+
+**Repricing** compares Market or TCG Low against the exact saved date 1, 7, 14 or 30 days earlier. The optional needs-repricing filter requires both a $2 absolute change and a 10% absolute change. Missing prices and unavailable comparison dates stay missing; history begins when the feature launches. Daily snapshots are stored in `riftbound-data/history/` (rolling 35-day window; older observations remain in git history). The workflow publishes the compact catalog and comparisons at `riftbound-data/latest.json`, without requiring a database, API key or subscription. The catalog can include unpriced printings; coverage is limited to those listed by RiftHunt. No sales counts are inferred from price history.
+
+Run `node test-riftbound.js` to test matching, finish separation, historical comparisons and price handling. Run `node build-riftbound.js` to fetch the free bulk feed and create the local data cache (at most once per UTC day).

@@ -23,6 +23,9 @@ jobs:
           node-version: 22
       - run: node tracker.js --sync
       - run: node test.js
+      - run: node test-riftbound.js
+      - run: node build-riftbound.js
+        continue-on-error: true
       - id: price-date
         run: echo "day=$(date -u -d '20 hours ago' +%F)" >> "$GITHUB_OUTPUT"
       - id: buy-cache
@@ -37,10 +40,15 @@ jobs:
           git config user.name github-actions
           git config user.email github-actions[bot]@users.noreply.github.com
           git add history.json contents.json
+          if [ -d riftbound-data ]; then git add riftbound-data; fi
           git diff --cached --quiet || git commit -m 'Save daily market prices'
           git push
           mkdir public
-          cp index.html buy.js history.json public/
+          cp index.html buy.js riftbound.js history.json public/
+          rb_hash=$(sha256sum riftbound.js | cut -c1-12)
+          cp riftbound.js "public/riftbound-${rb_hash}.js"
+          sed -i "s|src=\"riftbound.js\"|src=\"riftbound-${rb_hash}.js\"|" public/index.html
+          if [ -f riftbound-data/latest.json ]; then mkdir -p public/riftbound-data; cp riftbound-data/latest.json public/riftbound-data/; fi
           script_hash=$(sha256sum buy.js | cut -c1-12)
           cp buy.js "public/buy-${script_hash}.js"
           sed -i "s|src=\"buy.js\"|src=\"buy-${script_hash}.js\"|" public/index.html
