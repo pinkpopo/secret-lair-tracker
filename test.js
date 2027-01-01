@@ -386,16 +386,16 @@ testSinglesLow().catch(e=>{console.error(e);process.exitCode=1})
 
 // Mixed-lot calculator: exact prices, fees, quantity and ROI breakpoints.
 {
- const {calculate,parseBulk,cardItem,csvCell}=require('./buy.js');
+ const {calculate,totalFor,parseBulk,cardItem,printingKey,csvCell}=require('./buy.js');const {ingest,shardId}=require('./build-buy-prices.js');
  const s={fees:'13',discount:'10',singleCost:'0.50',sealedCost:'3',otherCost:'2',target:'20'};
- const lot=[{type:'single',qty:4,price:10},{type:'sealed',qty:1,price:60}];
+ const lot=[{type:'single',qty:4,low:10,market:12},{type:'sealed',qty:1,low:60,market:70}];assert.equal(totalFor(lot,'market').gross,11800);assert.equal(totalFor(lot,'low').gross,10000);
  const c=calculate(lot,s);assert.equal(c.gross,10000);assert.equal(c.realized,9000);assert.equal(c.estimatedFees,1170);assert.equal(c.costs,700);assert.equal(c.net,7130);assert.equal(c.offer(20),5941);assert.equal(c.offer(0),7130);
- assert.equal(calculate([...lot,{type:'single',qty:1,price:''}],s).net,null);
+ assert.equal(calculate([...lot,{type:'single',qty:1,low:''}],s).net,null);
  assert.equal(calculate(lot,{...s,fees:'101'}).offer(0),null);
  assert.equal(calculate(lot,{...s,otherCost:'999'}).offer(0),null);
- assert.equal(parseBulk('Card\t3\t2.50\tsingle\nBox\t2\t40\tsealed','manual')[1].type,'sealed');
+ assert.equal(parseBulk('Card\t3\t2.50\t2\tsingle\nBox\t2\t40\t35\tsealed','manual')[1].type,'sealed');
  assert(parseBulk('bad\t0\t12','manual')[0].error);assert.equal(parseBulk('cmm\t123\tfoil\t2','lookup')[0].finish,'foil');
  const card={id:'abc',set:'cmm',set_name:'Commander Masters',collector_number:'123',name:'Card',lang:'en',prices:{usd:'2.50',usd_foil:'4.50',usd_etched:null}};
- assert.equal(cardItem(card,'foil').price,4.5);assert.equal(cardItem(card,'etched').price,'');assert.equal(csvCell('=2+2'),"\"'=2+2\"");
+ assert.equal(cardItem(card,'foil',[450,300]).market,4.5);assert.equal(cardItem(card,'foil',[450,300]).low,3);assert.equal(cardItem(card,'etched').low,'');assert.equal(cardItem(card,'foil').market,'');assert.equal(printingKey({...card,tcgplayer_id:228720},'foil').key,'228720F');assert.equal(printingKey({...card,lang:'ja',tcgplayer_id:228720},'foil'),null);const shards={};ingest(shards,[{productId:228720,subTypeName:'Foil',marketPrice:14.64,lowPrice:73.10},{productId:228720,subTypeName:'Normal',marketPrice:10.17,lowPrice:null}]);assert.deepEqual(shards[shardId(228720)],{'228720F':[1464,7310],'228720N':[1017,null]});assert.equal(csvCell('=2+2'),"\"'=2+2\"");
  console.log('Buy calculator math and import tests passed');
 }
