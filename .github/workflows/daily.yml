@@ -2,7 +2,7 @@ name: Daily prices and Pages
 on:
   workflow_dispatch:
   schedule:
-    - cron: '37 16 * * *'
+    - cron: '37 21 * * *'
   push:
     branches: [main]
 permissions:
@@ -23,6 +23,16 @@ jobs:
           node-version: 22
       - run: node tracker.js --sync
       - run: node test.js
+      - id: price-date
+        run: echo "day=$(date -u -d '20 hours ago' +%F)" >> "$GITHUB_OUTPUT"
+      - id: buy-cache
+        uses: actions/cache@v4
+        with:
+          path: buy-prices
+          key: mtg-buy-prices-v1-${{ steps.price-date.outputs.day }}
+      - if: steps.buy-cache.outputs.cache-hit != 'true'
+        run: node build-buy-prices.js
+        continue-on-error: true
       - run: |
           git config user.name github-actions
           git config user.email github-actions[bot]@users.noreply.github.com
@@ -30,7 +40,8 @@ jobs:
           git diff --cached --quiet || git commit -m 'Save daily market prices'
           git push
           mkdir public
-          cp index.html history.json public/
+          cp index.html buy.js history.json public/
+          if [ -f buy-prices/manifest.json ]; then cp -r buy-prices public/; fi
       - uses: actions/upload-pages-artifact@v3
         with:
           path: public

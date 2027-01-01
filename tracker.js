@@ -273,6 +273,8 @@ if(require.main===module){
  if(req.url==='/sync'&&req.method==='POST'&&req.headers.origin==='http://127.0.0.1:4387')update()
  if(req.url==='/status'||req.url==='/sync')return send('application/json',JSON.stringify({busy,status}))
  if(req.url==='/data')return send('application/json',fs.existsSync('history.json')?fs.readFileSync('history.json'):'{}')
+ if(/^\/buy-prices\/(manifest|[0-9]+)\.json$/.test(req.url)){const path=req.url.slice(1);if(!fs.existsSync(path)){res.writeHead(404);return res.end()}return send('application/json',fs.readFileSync(path))}
+ if(req.url==='/buy.js')return send('application/javascript; charset=utf-8',fs.readFileSync('buy.js'))
  send('text/html; charset=utf-8',fs.readFileSync('index.html'))
  }).listen(4387,'127.0.0.1',()=>console.log('Open http://127.0.0.1:4387'))
 }
